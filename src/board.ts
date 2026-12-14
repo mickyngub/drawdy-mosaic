@@ -113,16 +113,13 @@ export async function findFreeRect(send: Send, preferred: Rect): Promise<Rect> {
     );
 }
 
-export async function revealAndSelect(
+export async function revealMosaic(
     send: Send,
     webviewDomId: string,
-    ids: string[],
     placed: Rect
 ): Promise<void> {
-    await send({
-        type: "command:scene:set-selection",
-        req: { drawdyElementIds: ids },
-    });
+    // Selecting every shape hides the mosaic behind thousands of selection outlines.
+    await send({ type: "command:scene:clear-selection" });
     const area = await visibleArea(send, webviewDomId);
     if (
         area &&

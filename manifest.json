@@ -1,9 +1,9 @@
 {
     "driverId": "mickyngub.mosaic",
     "driverName": "Mosaic",
-    "driverVersion": "1.0.0",
+    "driverVersion": "1.0.1",
     "description": "Recreate a photo or illustration with editable ellipses, dots or tiles. Select a board image or use a local file. Adjust detail, watch the shapes build up, then place the result as one group. The original stays untouched.",
-    "icon": "icon.svg",
+    "icon": "icon.png",
     "main": "main.js",
     "permissions": ["dom", "scene"]
 }

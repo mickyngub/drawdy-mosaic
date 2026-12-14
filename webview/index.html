@@ -1,513 +1,339 @@
 <!doctype html>
-<html lang="en" class="scheme-light dark:scheme-dark">
+<html lang="en" class="scheme-dark data-[theme=light]:scheme-light">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Mosaic</title>
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource-variable/google-sans-flex@5.3.2/wght.css"
+        />
     </head>
     <body
-        class="min-h-svh bg-white font-sans text-neutral-900 antialiased dark:bg-neutral-900 dark:text-neutral-100"
+        class="flex h-screen flex-col overflow-hidden bg-panel font-sans text-body text-fg antialiased"
     >
-        <div class="mx-auto flex min-h-svh max-w-6xl flex-col">
-            <header
-                class="flex items-center gap-3 px-3 py-2 max-sm:sr-only sm:px-6 sm:py-5"
+        <main
+            class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-3 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] sm:flex-row"
+        >
+            <section
+                aria-label="Image preview"
+                class="flex min-w-0 shrink-0 flex-col gap-1 has-data-loaded:grow sm:flex-1"
             >
                 <div
-                    class="grid size-10 shrink-0 place-items-center rounded-xl bg-lime-300 text-neutral-950"
+                    id="stage"
+                    class="group relative rounded-xl data-loaded:min-h-40 data-loaded:flex-1 data-loaded:overflow-hidden data-loaded:bg-section data-loaded:data-dragover:bg-hover"
                 >
-                    <svg
-                        aria-hidden="true"
-                        width="23"
-                        height="23"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                    >
-                        <ellipse
-                            cx="12"
-                            cy="12"
-                            rx="9"
-                            ry="4.7"
-                            transform="rotate(-34 12 12)"
-                        />
-                        <ellipse
-                            cx="12"
-                            cy="12"
-                            rx="9"
-                            ry="4.7"
-                            transform="rotate(34 12 12)"
-                        />
-                    </svg>
-                </div>
-                <div>
-                    <h1
-                        class="text-xl leading-tight font-semibold tracking-tight"
-                    >
-                        Mosaic
-                    </h1>
-                    <p
-                        class="text-xs leading-5 text-neutral-600 dark:text-neutral-400"
-                    >
-                        Turn an image into editable shapes.
-                    </p>
-                </div>
-            </header>
-
-            <main
-                class="grid flex-1 content-start gap-2.5 px-3 pb-2.5 max-sm:pt-3 sm:gap-5 sm:px-6 sm:pb-5 min-[820px]:grid-cols-[minmax(0,1fr)_17rem]"
-            >
-                <section aria-label="Image preview" class="min-w-0">
                     <div
-                        id="stage"
-                        class="relative isolate grid h-[clamp(12rem,48svh,37rem)] place-items-center overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100/80 data-dragover:border-lime-600 data-dragover:bg-lime-50 sm:h-[clamp(17rem,62svh,42rem)] dark:border-neutral-700 dark:bg-neutral-950/60 dark:data-dragover:border-lime-300 dark:data-dragover:bg-lime-950/35 [@media(max-width:639px)_and_(max-height:540px)]:data-[loaded]:h-[clamp(10rem,43svh,14rem)]"
+                        id="empty-state"
+                        class="flex flex-col items-start gap-2"
                     >
-                        <div
-                            aria-hidden="true"
-                            class="pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:16px_16px] text-neutral-300/70 [mask-image:radial-gradient(ellipse_at_center,black,transparent_85%)] dark:text-neutral-700/55"
-                        ></div>
-
-                        <div
-                            id="empty-state"
-                            class="flex max-w-sm flex-col items-center px-3 py-4 text-center"
+                        <button
+                            type="button"
+                            data-upload
+                            aria-label="Upload image"
+                            aria-describedby="upload-hint"
+                            class="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center transition-colors hover:bg-hover active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-dragover:bg-hover"
                         >
                             <svg
                                 aria-hidden="true"
-                                class="mb-2 h-14 w-28 overflow-visible sm:mb-3 sm:h-20 sm:w-36"
-                                viewBox="0 0 144 88"
-                                fill="none"
+                                class="mb-1 size-5 text-fg-subtle"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
                             >
-                                <ellipse
-                                    cx="67"
-                                    cy="44"
-                                    rx="42"
-                                    ry="17"
-                                    transform="rotate(-29 67 44)"
-                                    class="fill-violet-400"
-                                />
-                                <ellipse
-                                    cx="92"
-                                    cy="46"
-                                    rx="31"
-                                    ry="14"
-                                    transform="rotate(32 92 46)"
-                                    class="fill-sky-300"
-                                />
-                                <ellipse
-                                    cx="58"
-                                    cy="56"
-                                    rx="33"
-                                    ry="13"
-                                    transform="rotate(20 58 56)"
-                                    class="fill-orange-300"
-                                />
-                                <ellipse
-                                    cx="77"
-                                    cy="41"
-                                    rx="32"
-                                    ry="12"
-                                    transform="rotate(-36 77 41)"
-                                    class="fill-lime-300"
-                                />
-                                <circle
-                                    cx="115"
-                                    cy="21"
-                                    r="4"
-                                    class="fill-orange-300"
-                                />
-                                <circle
-                                    cx="24"
-                                    cy="41"
-                                    r="3"
-                                    class="fill-sky-300"
+                                <path
+                                    d="M4 19H20V12H22V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V12H4V19ZM13 9V16H11V9H6L12 3L18 9H13Z"
                                 />
                             </svg>
-                            <h2
-                                class="text-base leading-tight font-semibold tracking-tight sm:text-lg"
+                            <span class="text-label text-fg">Upload image</span>
+                            <span
+                                id="upload-hint"
+                                class="text-body text-fg-subtle"
                             >
-                                Choose an image
-                            </h2>
-                            <p
-                                class="mt-1 text-xs leading-5 text-neutral-600 dark:text-neutral-400"
-                            >
-                                Drop an image here or paste it from your
-                                clipboard.
-                            </p>
-                            <div
-                                class="mt-3 flex flex-wrap justify-center gap-2 sm:mt-4"
-                            >
-                                <button
-                                    type="button"
-                                    data-upload
-                                    class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-lime-300 px-3 text-xs font-semibold text-neutral-950 transition-colors hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 dark:hover:bg-lime-200 dark:focus-visible:outline-lime-300"
-                                >
-                                    <svg
-                                        aria-hidden="true"
-                                        width="15"
-                                        height="15"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.8"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    >
-                                        <path
-                                            d="M12 16V4m-4 4 4-4 4 4M5 15v5h14v-5"
-                                        />
-                                    </svg>
-                                    Upload image
-                                </button>
-                                <button
-                                    type="button"
-                                    data-selection
-                                    disabled
-                                    class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold transition-colors enabled:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:enabled:hover:bg-neutral-700 dark:focus-visible:outline-lime-300"
-                                >
-                                    <svg
-                                        aria-hidden="true"
-                                        width="15"
-                                        height="15"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.8"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    >
-                                        <path
-                                            d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m5-5h6v4H9z"
-                                        />
-                                    </svg>
-                                    Use board selection
-                                </button>
-                            </div>
-                        </div>
-
-                        <div
-                            id="preview"
-                            hidden
-                            class="absolute inset-0 p-3 sm:p-5"
+                                Click to choose one, or drop or paste it here.
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            data-selection
+                            disabled
+                            class="inline-flex h-7.5 cursor-pointer items-center justify-center gap-1 rounded-lg border border-line bg-subtle px-2.5 text-label text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-subtle"
                         >
-                            <canvas
-                                id="mosaic"
-                                role="img"
-                                aria-label="Mosaic preview"
-                                class="size-full object-contain drop-shadow-md"
-                            ></canvas>
-                            <canvas
-                                id="original"
-                                role="img"
-                                aria-label="Original image"
-                                hidden
-                                class="size-full object-contain drop-shadow-md"
-                            ></canvas>
-                        </div>
+                            <svg
+                                aria-hidden="true"
+                                class="size-4 shrink-0"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                            >
+                                <path
+                                    d="M3 3H8V5H5V8H3V3ZM16 3H21V8H19V5H16V3ZM3 16H5V19H8V21H3V16ZM19 16H21V21H16V19H19V16ZM8 8H16V16H8V8ZM10 10V14H14V10H10Z"
+                                />
+                            </svg>
+                            Use board selection
+                        </button>
                     </div>
 
-                    <div
-                        id="preview-actions"
-                        hidden
-                        class="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 sm:mt-2 sm:gap-x-2"
-                    >
+                    <div id="preview" hidden class="absolute inset-0 p-3">
+                        <canvas
+                            id="mosaic"
+                            role="img"
+                            aria-label="Mosaic preview"
+                            class="block size-full object-contain"
+                        ></canvas>
+                        <canvas
+                            id="original"
+                            role="img"
+                            aria-label="Original image"
+                            hidden
+                            class="block size-full object-contain"
+                        ></canvas>
+                    </div>
+                </div>
+
+                <div
+                    id="preview-actions"
+                    hidden
+                    class="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                >
+                    <div class="flex flex-wrap items-center gap-0.5">
                         <button
                             id="compare"
                             type="button"
                             aria-pressed="false"
                             aria-controls="mosaic original"
-                            class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-neutral-700 transition-colors enabled:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-neutral-200 aria-pressed:text-neutral-900 dark:text-neutral-300 dark:enabled:hover:bg-neutral-800 dark:focus-visible:outline-lime-300 dark:aria-pressed:bg-neutral-700 dark:aria-pressed:text-white"
+                            title="Show original"
+                            class="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-label text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-transparent aria-pressed:bg-control aria-pressed:text-fg"
                         >
                             <svg
                                 aria-hidden="true"
-                                width="15"
-                                height="15"
+                                class="size-4 shrink-0"
                                 viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
+                                fill="currentColor"
                             >
-                                <rect
-                                    x="3"
-                                    y="5"
-                                    width="18"
-                                    height="14"
-                                    rx="2"
+                                <path
+                                    d="M3 4H21C21.5523 4 22 4.44772 22 5V19C22 19.5523 21.5523 20 21 20H3C2.44772 20 2 19.5523 2 19V5C2 4.44772 2.44772 4 3 4ZM4 6V18H11V6H4ZM13 6V18H20V6H13Z"
                                 />
-                                <path d="M12 5v14m3-9 3 3" />
                             </svg>
                             Show original
                         </button>
                         <button
                             id="replay"
                             type="button"
-                            class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-neutral-700 transition-colors enabled:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-neutral-300 dark:enabled:hover:bg-neutral-800 dark:focus-visible:outline-lime-300"
+                            title="Replay"
+                            class="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-label text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-transparent"
                         >
                             <svg
                                 aria-hidden="true"
-                                width="15"
-                                height="15"
+                                class="size-4 shrink-0"
                                 viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
+                                fill="currentColor"
                             >
-                                <path d="M4 11a8 8 0 1 1 2 6M4 11V5m0 6h6" />
+                                <path
+                                    d="M12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20C8.27105 20 5.13885 17.4489 4.25055 14H6.34141C7.16508 16.3304 9.38756 18 12 18C15.3137 18 18 15.3137 18 12C18 8.68629 15.3137 6 12 6C10.0441 6 8.30681 6.93578 7.21146 8.38407L10 11H3V4L5.74459 6.74392C7.21182 5.06191 9.49347 4 12 4Z"
+                                />
                             </svg>
                             Replay
                         </button>
                         <button
                             id="stop"
                             type="button"
+                            title="Stop"
                             hidden
-                            class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:outline-lime-300"
+                            class="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-label text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             <svg
                                 aria-hidden="true"
-                                width="15"
-                                height="15"
+                                class="size-4 shrink-0"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                            >
+                                <path
+                                    d="M6 5H18C18.5523 5 19 5.44772 19 6V18C19 18.5523 18.5523 19 18 19H6C5.44772 19 5 18.5523 5 18V6C5 5.44772 5.44772 5 6 5ZM7 7V17H17V7H7Z"
+                                />
+                            </svg>
+                            Stop
+                        </button>
+                    </div>
+                    <div class="ml-auto flex items-center gap-0.5">
+                        <button
+                            type="button"
+                            data-upload
+                            title="Replace image"
+                            aria-label="Replace image"
+                            class="inline-grid size-7.5 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                class="size-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                            >
+                                <path
+                                    d="M4 19H20V12H22V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V12H4V19ZM13 9V16H11V9H6L12 3L18 9H13Z"
+                                />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            data-selection
+                            title="Use board selection"
+                            aria-label="Use board selection"
+                            disabled
+                            class="inline-grid size-7.5 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-transparent"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                class="size-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                            >
+                                <path
+                                    d="M3 3H8V5H5V8H3V3ZM16 3H21V8H19V5H16V3ZM3 16H5V19H8V21H3V16ZM19 16H21V21H16V19H19V16ZM8 8H16V16H8V8ZM10 10V14H14V10H10Z"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <input id="upload-input" type="file" accept="image/*" hidden />
+            </section>
+
+            <section
+                aria-label="Mosaic settings"
+                class="flex shrink-0 flex-col gap-4 sm:w-72 sm:border-l sm:border-divider sm:pl-4"
+            >
+                <div class="flex flex-col gap-2">
+                    <h2 id="style-label" class="text-label text-fg-muted">
+                        Shape style
+                    </h2>
+                    <div
+                        role="group"
+                        aria-labelledby="style-label"
+                        class="flex h-8 gap-0.5 rounded-lg bg-control-subtle p-0.5"
+                    >
+                        <button
+                            type="button"
+                            id="ellipse"
+                            aria-pressed="true"
+                            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-label text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-control aria-pressed:text-fg"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                class="size-4 shrink-0"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                            >
+                                <ellipse
+                                    cx="12"
+                                    cy="12"
+                                    rx="8.5"
+                                    ry="5.5"
+                                    transform="rotate(-32 12 12)"
+                                />
+                            </svg>
+                            <span class="truncate">Ellipses</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="dot"
+                            aria-pressed="false"
+                            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-label text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-control aria-pressed:text-fg"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                class="size-4 shrink-0"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                            >
+                                <circle cx="12" cy="12" r="4" />
+                            </svg>
+                            <span class="truncate">Dots</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="rect"
+                            aria-pressed="false"
+                            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-label text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-control aria-pressed:text-fg"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                class="size-4 shrink-0"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
                                 stroke-width="1.8"
                             >
                                 <rect
-                                    x="6"
-                                    y="6"
-                                    width="12"
-                                    height="12"
-                                    rx="2"
+                                    x="5"
+                                    y="5"
+                                    width="14"
+                                    height="14"
+                                    rx="1.5"
                                 />
                             </svg>
-                            Stop
+                            <span class="truncate">Tiles</span>
                         </button>
-                        <div
-                            class="ml-auto flex flex-wrap items-center gap-x-1"
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <div
+                        class="flex items-center justify-between gap-2 text-label text-fg-muted"
+                    >
+                        <label for="budget">Shape budget</label>
+                        <span
+                            id="budget-value"
+                            class="text-fg-subtle tabular-nums"
+                            >4,650</span
                         >
-                            <button
-                                type="button"
-                                data-upload
-                                title="Replace image"
-                                class="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:outline-lime-300"
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    width="15"
-                                    height="15"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    class="min-[400px]:hidden"
-                                >
-                                    <path
-                                        d="M12 16V4m-4 4 4-4 4 4M5 15v5h14v-5"
-                                    />
-                                </svg>
-                                <span class="max-[399px]:sr-only"
-                                    >Replace image</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                data-selection
-                                title="Use board selection"
-                                disabled
-                                class="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-medium text-neutral-700 transition-colors enabled:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-neutral-300 dark:enabled:hover:bg-neutral-800 dark:focus-visible:outline-lime-300"
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    width="15"
-                                    height="15"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    class="min-[400px]:hidden"
-                                >
-                                    <path
-                                        d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m5-5h6v4H9z"
-                                    />
-                                </svg>
-                                <span class="max-[399px]:sr-only"
-                                    >Use board selection</span
-                                >
-                            </button>
-                        </div>
                     </div>
                     <input
-                        id="upload-input"
-                        type="file"
-                        accept="image/*"
-                        hidden
+                        id="budget"
+                        type="range"
+                        min="100"
+                        max="4650"
+                        step="50"
+                        value="4650"
+                        class="block h-4 w-full cursor-pointer rounded-md accent-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
-                </section>
-
-                <section
-                    aria-label="Mosaic settings"
-                    class="grid self-start gap-2.5 rounded-xl border border-neutral-200 bg-neutral-50 p-2.5 sm:grid-cols-2 sm:gap-5 sm:p-4 min-[820px]:grid-cols-1 dark:border-neutral-700 dark:bg-neutral-800/45"
-                >
-                    <div class="min-w-0">
-                        <h2 id="style-label" class="mb-2 text-xs font-semibold">
-                            Shape style
-                        </h2>
-                        <div
-                            role="group"
-                            aria-labelledby="style-label"
-                            class="grid grid-cols-3 gap-0.5 rounded-lg bg-neutral-200/75 p-0.5 dark:bg-neutral-950/60"
-                        >
-                            <button
-                                type="button"
-                                id="ellipse"
-                                aria-pressed="true"
-                                class="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lime-700 aria-pressed:bg-white aria-pressed:text-neutral-950 aria-pressed:shadow-xs dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:outline-lime-300 dark:aria-pressed:bg-neutral-700 dark:aria-pressed:text-white"
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    width="15"
-                                    height="15"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                >
-                                    <ellipse
-                                        cx="12"
-                                        cy="12"
-                                        rx="8.5"
-                                        ry="5.5"
-                                        transform="rotate(-32 12 12)"
-                                    />
-                                </svg>
-                                Ellipses
-                            </button>
-                            <button
-                                type="button"
-                                id="dot"
-                                aria-pressed="false"
-                                class="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lime-700 aria-pressed:bg-white aria-pressed:text-neutral-950 aria-pressed:shadow-xs dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:outline-lime-300 dark:aria-pressed:bg-neutral-700 dark:aria-pressed:text-white"
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    width="15"
-                                    height="15"
-                                    viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                >
-                                    <circle cx="12" cy="12" r="4" />
-                                </svg>
-                                Dots
-                            </button>
-                            <button
-                                type="button"
-                                id="rect"
-                                aria-pressed="false"
-                                class="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lime-700 aria-pressed:bg-white aria-pressed:text-neutral-950 aria-pressed:shadow-xs dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:outline-lime-300 dark:aria-pressed:bg-neutral-700 dark:aria-pressed:text-white"
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    width="15"
-                                    height="15"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                >
-                                    <rect
-                                        x="5"
-                                        y="5"
-                                        width="14"
-                                        height="14"
-                                        rx="1.5"
-                                    />
-                                </svg>
-                                Tiles
-                            </button>
-                        </div>
-                    </div>
                     <div
-                        class="min-w-0 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-2"
+                        id="shape-readout"
+                        hidden
+                        class="flex min-h-4 flex-wrap items-center justify-between gap-x-2 gap-y-1"
                     >
-                        <div
-                            class="mb-1 flex items-center justify-between gap-2 max-sm:contents"
-                        >
-                            <label for="budget" class="text-xs font-semibold"
-                                >Shape budget</label
-                            >
-                            <span
-                                id="budget-value"
-                                class="rounded-md bg-neutral-200/65 px-1.5 py-0.5 text-xs font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1 dark:bg-neutral-700/75"
-                                >1,200</span
-                            >
-                        </div>
-                        <input
-                            id="budget"
-                            type="range"
-                            min="100"
-                            max="4650"
-                            step="50"
-                            value="1200"
-                            class="block h-6 w-full cursor-pointer rounded-md accent-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 max-sm:col-start-2 max-sm:row-start-1 dark:accent-lime-300 dark:focus-visible:outline-lime-300"
-                        />
-                        <div
-                            id="shape-readout"
+                        <span
+                            id="shape-count"
+                            class="text-body text-fg-subtle tabular-nums"
+                        ></span>
+                        <progress
+                            id="progress"
+                            aria-label="Mosaic generation"
                             hidden
-                            class="col-span-full mt-2 flex min-h-4 flex-wrap items-center justify-between gap-x-2 gap-y-1"
-                        >
-                            <span
-                                id="shape-count"
-                                class="text-xs leading-4 text-neutral-600 tabular-nums dark:text-neutral-400"
-                            ></span>
-                            <progress
-                                id="progress"
-                                aria-label="Mosaic generation"
-                                hidden
-                                max="1200"
-                                value="0"
-                                class="h-1.5 w-16 overflow-hidden rounded-full bg-neutral-200 align-middle [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-lime-600 [&::-webkit-progress-bar]:bg-neutral-200 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-lime-600 dark:bg-neutral-700 dark:[&::-moz-progress-bar]:bg-lime-300 dark:[&::-webkit-progress-bar]:bg-neutral-700 dark:[&::-webkit-progress-value]:bg-lime-300"
-                            ></progress>
-                        </div>
+                            max="4650"
+                            value="0"
+                            class="h-1.5 w-20 overflow-hidden rounded-full bg-control-subtle align-middle [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-fg-subtle [&::-webkit-progress-bar]:bg-control-subtle [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-fg-subtle"
+                        ></progress>
                     </div>
-                </section>
-            </main>
+                </div>
+            </section>
+        </main>
 
-            <footer
-                class="sticky bottom-0 z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-neutral-200 bg-white px-3 py-2 sm:gap-4 sm:px-6 sm:py-3 dark:border-neutral-700 dark:bg-neutral-900"
+        <footer
+            class="flex shrink-0 flex-col gap-2 border-t border-divider px-4 py-3"
+        >
+            <p
+                id="status"
+                role="status"
+                class="text-body wrap-anywhere text-fg-subtle empty:hidden data-[tone=error]:text-danger data-[tone=success]:text-success"
+            ></p>
+            <button
+                id="place"
+                type="button"
+                disabled
+                class="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-label-md text-on-accent transition-colors hover:bg-accent-hover active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel disabled:cursor-not-allowed disabled:bg-disabled disabled:text-fg-disabled"
             >
-                <p
-                    id="status"
-                    role="status"
-                    class="peer min-w-0 text-xs leading-4 wrap-anywhere text-neutral-600 empty:hidden data-[tone=error]:text-red-700 data-[tone=success]:text-green-800 dark:text-neutral-400 dark:data-[tone=error]:text-red-300 dark:data-[tone=success]:text-lime-300"
-                ></p>
-                <button
-                    id="place"
-                    type="button"
-                    disabled
-                    class="col-span-2 inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-lime-300 px-4 text-sm font-semibold text-neutral-950 transition-colors peer-[:not(:empty)]:col-span-1 peer-[:not(:empty)]:col-start-2 enabled:hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500 sm:col-span-1 sm:col-start-2 dark:enabled:hover:bg-lime-200 dark:focus-visible:outline-lime-300 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-400"
-                >
-                    Place on board
-                    <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M5 12h14m-6-6 6 6-6 6" />
-                    </svg>
-                </button>
-            </footer>
-        </div>
+                Place on board
+            </button>
+        </footer>
     </body>
 </html>

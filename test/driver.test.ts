@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { build } from "esbuild";
-import type { DrawdyElementSchema } from "@drawdy/driver-protocol";
+import type {
+    DrawdyElementSchema,
+    ModuleStyling,
+} from "@drawdy/driver-protocol";
 import type { DriverToWebview, WebviewToDriver } from "../src/messages";
 
 test("the bundled driver inserts once and reports a refused batch without retrying", async () => {
@@ -22,12 +25,23 @@ test("the bundled driver inserts once and reports a refused batch without retryi
     const driver = module.exports;
     const batches: DrawdyElementSchema[][] = [];
     const replies: DriverToWebview[] = [];
+    const commands: string[] = [];
     let button = "",
         panel = "",
         serial = 0;
     let full = false;
     const image = new Blob(["image"], { type: "image/png" });
     const rect = { x: 0, y: 0, width: 900, height: 600 };
+    const lightStyling = {
+        theme: "light",
+        mutedForeground: "#555555",
+        tokens: { "--dd-text-secondary": "#555555" },
+    } as ModuleStyling;
+    const darkStyling = {
+        theme: "dark",
+        mutedForeground: "#aaaaaa",
+        tokens: { "--dd-text-secondary": "#aaaaaa" },
+    } as ModuleStyling;
     const generateId = () => "test-" + ++serial;
     const issueCommand = async ({
         type,
@@ -36,6 +50,7 @@ test("the bundled driver inserts once and reports a refused batch without retryi
         type: string;
         req: Record<string, any>;
     }) => {
+        commands.push(type);
         let value: unknown;
         switch (type) {
             case "command:dom:create-action-button":
@@ -43,6 +58,7 @@ test("the bundled driver inserts once and reports a refused batch without retryi
                 break;
             case "command:webview:create":
                 panel = req.webviewDomId;
+                assert.equal(req.keepStateWhenClosed, true);
                 value = { created: true };
                 break;
             case "command:webview:post-message":
@@ -87,8 +103,9 @@ test("the bundled driver inserts once and reports a refused batch without retryi
         manifest,
         generateId,
         issueCommand,
-        styling: {},
+        styling: lightStyling,
     } as unknown as Parameters<typeof driver.activate>[0]);
+    assert.ok(commands.includes("subscription:dom:theme-changed"));
     const emit = (type: string, body: unknown) =>
         driver.onEvent({ type, body } as Parameters<typeof driver.onEvent>[0]);
     assert.ok(button);
@@ -96,11 +113,22 @@ test("the bundled driver inserts once and reports a refused batch without retryi
     assert.ok(panel);
     const send = (message: WebviewToDriver) =>
         emit("subscription:webview:message", { webviewDomId: panel, message });
+    const readyStart = commands.length;
     await send({ type: "ready" });
+    assert.deepEqual(commands.slice(readyStart), [
+        "command:webview:post-message",
+        "command:scene:get-current-selected-drawdy-elements",
+        "command:scene:get-image-source",
+        "command:webview:post-message",
+    ]);
+    assert.deepEqual(replies, [
+        { type: "theme", styling: lightStyling },
+        { type: "source", sourceId: "selected-image", blob: image },
+    ]);
+    await emit("subscription:dom:theme-changed", { styling: darkStyling });
     assert.deepEqual(replies.at(-1), {
-        type: "source",
-        sourceId: "selected-image",
-        blob: image,
+        type: "theme",
+        styling: darkStyling,
     });
     const payload: WebviewToDriver = {
         type: "place",
@@ -115,9 +143,18 @@ test("the bundled driver inserts once and reports a refused batch without retryi
     await Promise.all([send(payload), send(payload)]);
     assert.equal(batches.length, 1);
     assert.equal(batches[0].length, 2);
+    assert.ok(commands.includes("command:scene:clear-selection"));
+    assert.ok(!commands.includes("command:scene:set-selection"));
     assert.deepEqual(replies.at(-1), { type: "placed", count: 2 });
     full = true;
     await send(payload);
     assert.equal(batches.length, 2);
     assert.equal(replies.at(-1)?.type, "error");
+    await send({ type: "close" });
+    assert.equal(commands.at(-1), "command:webview:hide");
+    await emit("subscription:dom:theme-changed", { styling: lightStyling });
+    assert.deepEqual(replies.at(-1), {
+        type: "theme",
+        styling: lightStyling,
+    });
 });

@@ -1,3 +1,4 @@
+import { applyTheme } from "./theme";
 import { fit, type Mark, type Mode } from "../src/fit";
 import type { DriverToWebview, WebviewToDriver } from "../src/messages";
 
@@ -389,6 +390,9 @@ function placeMosaic(): void {
 
 function handleDriverMessage(message: DriverToWebview): void {
     switch (message.type) {
+        case "theme":
+            applyTheme(message.styling);
+            return;
         case "source": {
             const selection =
                 boardRequest?.type === "selection" ? boardRequest : null;
@@ -519,6 +523,8 @@ document.addEventListener("keydown", (event) => {
     request({ type: "close" });
 });
 
+budgetInput.value = budgetInput.max;
+budgetValue.textContent = number.format(budgetInput.valueAsNumber);
 render();
 api?.onMessage((message) => {
     if (message && typeof message === "object")

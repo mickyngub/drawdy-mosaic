@@ -1,8 +1,8 @@
-import type { DriverModule } from "@drawdy/driver-protocol";
+import type { DriverModule, ModuleStyling } from "@drawdy/driver-protocol";
 import {
     connectBoard,
     findFreeRect,
-    revealAndSelect,
+    revealMosaic,
     visibleArea,
     type Send,
 } from "./board";
@@ -14,9 +14,8 @@ import {
     type PlaceMessage,
 } from "./placement";
 import { WEBVIEW_HTML } from "./webview-html";
+import { ACTION_BUTTON_SVG } from "./action-button";
 
-const ACTION_BUTTON_SVG =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="10" cy="10" rx="6.5" ry="4.5" transform="rotate(-35 10 10)"/><ellipse cx="14" cy="14" rx="6.5" ry="4.5" transform="rotate(-35 14 14)"/></svg>';
 const PICK_IMAGE_MESSAGE =
     "Select one image on the board, then click Use board selection.";
 const PERMISSION_MESSAGE =
@@ -30,6 +29,7 @@ const BOARD_FULL_MESSAGE =
 type Driver = {
     send: Send;
     generateId: () => string;
+    styling: ModuleStyling;
     actionButtonId: string;
     webviewDomId: string;
     open: boolean;
@@ -59,6 +59,7 @@ export const activate: DriverModule["activate"] = async ({
     manifest,
     issueCommand,
     generateId,
+    styling,
 }) => {
     const send = connectBoard(manifest.driverId, issueCommand);
     const actionButtonId = `${manifest.driverId}:action-button`;
@@ -66,6 +67,7 @@ export const activate: DriverModule["activate"] = async ({
     driver = {
         send,
         generateId,
+        styling,
         actionButtonId,
         webviewDomId,
         open: false,
@@ -87,6 +89,7 @@ export const activate: DriverModule["activate"] = async ({
             req: { domElementId: actionButtonId },
         }),
         send({ type: "subscription:webview:message", req: { webviewDomId } }),
+        send({ type: "subscription:dom:theme-changed" }),
     ]);
 };
 
@@ -227,8 +230,7 @@ async function place(current: Driver, message: PlaceMessage): Promise<void> {
         return;
     }
 
-    const ids = elements.map(({ drawdyElementId }) => drawdyElementId);
-    await revealAndSelect(send, webviewDomId, ids, rect).catch(() => {});
+    await revealMosaic(send, webviewDomId, rect).catch(() => {});
     post(current, { type: "placed", count: elements.length });
 }
 
@@ -240,6 +242,7 @@ async function handleMessage(
     switch (message.type) {
         case "ready":
             current.ready = true;
+            post(current, { type: "theme", styling: current.styling });
             await loadSelection(current, false);
             return;
         case "selection":
@@ -277,6 +280,13 @@ async function handleMessage(
 export const onEvent: DriverModule["onEvent"] = async (event) => {
     if (!driver) return;
     const current = driver;
+    if (event.type === "subscription:dom:theme-changed") {
+        current.styling = event.body.styling;
+        if (current.ready) {
+            post(current, { type: "theme", styling: current.styling });
+        }
+        return;
+    }
     if (
         event.type === "subscription:dom:element-clicked" &&
         event.body.domElementId === current.actionButtonId

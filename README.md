@@ -11,11 +11,11 @@ Turn a photo, sketch or illustration into a group of editable shapes. Mosaic wor
 
 Mosaic reads the original image, including any parts hidden by a board crop. It fits the image to a 384-pixel working grid on the long side and flattens transparency onto white. Each result starts with a solid background. The remaining shapes gradually refine the areas with the largest color differences. Ellipses and tiles are aligned with the canvas axes.
 
-The budget includes the background. A flat image may need just one shape. For a detailed photo, try 1,200 first and increase up to 4,650 if you have space. Each shape counts toward your board limit. Reducing the budget also makes a large board easier to edit.
+The budget includes the background. A flat image may need just one shape. Mosaic starts at the maximum of 4,650 shapes. Lower the budget for a simpler result. Each shape counts toward your board limit. Reducing the budget also makes a large board easier to edit.
 
 ## Privacy
 
-The extension requests access to the panel and the board. It does not send images to an external service. Placed shapes follow the board's normal storage and sharing settings.
+The extension requests access to the panel and the board. The panel loads Google Sans Flex from jsDelivr. Your images stay local during conversion. Placed shapes follow the board's normal storage and sharing settings.
 
 ## Development
 

@@ -1,3 +1,4 @@
+import type { ModuleStyling } from "@drawdy/driver-protocol";
 import type { Mark, Mode } from "./fit";
 
 export type WebviewToDriver =
@@ -14,6 +15,7 @@ export type WebviewToDriver =
       };
 
 export type DriverToWebview =
+    | { type: "theme"; styling: ModuleStyling }
     | { type: "source"; blob: Blob; sourceId: string }
     | { type: "error"; message: string }
     | { type: "placed"; count: number };
