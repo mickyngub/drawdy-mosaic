@@ -1,8 +1,8 @@
 {
     "driverId": "mickyngub.mosaic",
     "driverName": "Mosaic",
-    "driverVersion": "1.0.1",
-    "description": "Recreate a photo or illustration with editable ellipses, dots or tiles. Select a board image or use a local file. Adjust detail, watch the shapes build up, then place the result as one group. The original stays untouched.",
+    "driverVersion": "1.1.0",
+    "description": "Turn any image into editable shapes. Select a board image or drop in a file, then compare six previews made from your image. Choose Paint, Dots, Tiles, Blocks, Ink or Facets. Adjust the shape budget, replay the drawing or stop early. Place the result as one editable group and keep the original intact.",
     "icon": "icon.png",
     "main": "main.js",
     "permissions": ["dom", "scene"]

@@ -13,7 +13,7 @@
         class="flex h-screen flex-col overflow-hidden bg-panel font-sans text-body text-fg antialiased"
     >
         <main
-            class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-3 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] sm:flex-row"
+            class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-2.5 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent] sm:flex-row sm:gap-4 sm:pb-3"
         >
             <section
                 aria-label="Image preview"
@@ -21,7 +21,7 @@
             >
                 <div
                     id="stage"
-                    class="group relative rounded-xl data-loaded:min-h-40 data-loaded:flex-1 data-loaded:overflow-hidden data-loaded:bg-section data-loaded:data-dragover:bg-hover"
+                    class="group relative rounded-xl data-loaded:min-h-30 data-loaded:flex-1 data-loaded:overflow-hidden data-loaded:bg-section data-loaded:data-dragover:bg-hover sm:data-loaded:min-h-40"
                 >
                     <div
                         id="empty-state"
@@ -32,7 +32,7 @@
                             data-upload
                             aria-label="Upload image"
                             aria-describedby="upload-hint"
-                            class="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center transition-colors hover:bg-hover active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-dragover:bg-hover"
+                            class="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center transition-colors hover:bg-hover active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-dragover:bg-hover sm:py-6"
                         >
                             <svg
                                 aria-hidden="true"
@@ -72,7 +72,11 @@
                         </button>
                     </div>
 
-                    <div id="preview" hidden class="absolute inset-0 p-3">
+                    <div
+                        id="preview"
+                        hidden
+                        class="absolute inset-0 p-2 sm:p-3"
+                    >
                         <canvas
                             id="mosaic"
                             role="img"
@@ -199,84 +203,405 @@
 
             <section
                 aria-label="Mosaic settings"
-                class="flex shrink-0 flex-col gap-4 sm:w-72 sm:border-l sm:border-divider sm:pl-4"
+                class="flex shrink-0 flex-col gap-2.5 sm:w-72 sm:gap-4 sm:border-l sm:border-divider sm:pl-4"
             >
-                <div class="flex flex-col gap-2">
+                <div class="flex flex-col gap-1.5">
                     <h2 id="style-label" class="text-label text-fg-muted">
                         Shape style
                     </h2>
                     <div
                         role="group"
                         aria-labelledby="style-label"
-                        class="flex h-8 gap-0.5 rounded-lg bg-control-subtle p-0.5"
+                        class="relative grid grid-cols-3 gap-1.5"
                     >
+                        <svg aria-hidden="true" class="absolute size-0">
+                            <symbol id="style-check" viewBox="0 0 16 16">
+                                <path
+                                    d="m3.5 8 3 3 6-6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </symbol>
+                        </svg>
                         <button
                             type="button"
                             id="ellipse"
+                            title="Greedy approximation with ellipses"
                             aria-pressed="true"
-                            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-label text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-control aria-pressed:text-fg"
+                            class="group relative grid min-w-0 cursor-pointer gap-0.5 rounded-lg bg-subtle p-1 pb-0.5 text-caption font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed aria-pressed:bg-control aria-pressed:text-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                            <span
+                                aria-hidden="true"
+                                class="relative block h-9 overflow-hidden rounded-md bg-section sm:h-11"
+                            >
+                                <svg
+                                    class="size-full group-data-thumbnail:hidden"
+                                    viewBox="0 0 96 44"
+                                    preserveAspectRatio="xMidYMid slice"
+                                >
+                                    <path fill="#9c6985" d="M0 0h96v44H0z" />
+                                    <ellipse
+                                        cx="72"
+                                        cy="13"
+                                        rx="12"
+                                        ry="10"
+                                        fill="#f8cf9c"
+                                    />
+                                    <ellipse
+                                        cx="20"
+                                        cy="34"
+                                        rx="31"
+                                        ry="12"
+                                        fill="#a24c65"
+                                        transform="rotate(-27 20 34)"
+                                    />
+                                    <ellipse
+                                        cx="61"
+                                        cy="38"
+                                        rx="43"
+                                        ry="11"
+                                        fill="#df866e"
+                                        transform="rotate(16 61 38)"
+                                    />
+                                    <ellipse
+                                        cx="82"
+                                        cy="43"
+                                        rx="47"
+                                        ry="9"
+                                        fill="#5b405e"
+                                        transform="rotate(-12 82 43)"
+                                    />
+                                    <ellipse
+                                        cx="24"
+                                        cy="44"
+                                        rx="32"
+                                        ry="5"
+                                        fill="#815572"
+                                    />
+                                </svg>
+                                <canvas
+                                    hidden
+                                    class="absolute inset-0 size-full object-cover"
+                                ></canvas>
+                            </span>
+                            <span>Paint</span>
                             <svg
                                 aria-hidden="true"
-                                class="size-4 shrink-0"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
+                                class="absolute top-1.5 right-1.5 hidden size-4 rounded-full bg-panel/90 text-fg group-aria-pressed:block"
                             >
-                                <ellipse
-                                    cx="12"
-                                    cy="12"
-                                    rx="8.5"
-                                    ry="5.5"
-                                    transform="rotate(-32 12 12)"
-                                />
+                                <use href="#style-check" />
                             </svg>
-                            <span class="truncate">Ellipses</span>
                         </button>
                         <button
                             type="button"
                             id="dot"
+                            title="Greedy approximation with circles"
                             aria-pressed="false"
-                            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-label text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-control aria-pressed:text-fg"
+                            class="group relative grid min-w-0 cursor-pointer gap-0.5 rounded-lg bg-subtle p-1 pb-0.5 text-caption font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed aria-pressed:bg-control aria-pressed:text-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                            <span
+                                aria-hidden="true"
+                                class="relative block h-9 overflow-hidden rounded-md bg-section sm:h-11"
+                            >
+                                <svg
+                                    class="size-full group-data-thumbnail:hidden"
+                                    viewBox="0 0 96 44"
+                                    preserveAspectRatio="xMidYMid slice"
+                                >
+                                    <path fill="#986d90" d="M0 0h96v44H0z" />
+                                    <circle
+                                        cx="72"
+                                        cy="13"
+                                        r="10"
+                                        fill="#f8cf9c"
+                                    />
+                                    <g fill="#9e4d6a">
+                                        <circle cx="25" cy="25" r="12" />
+                                        <circle cx="10" cy="33" r="11" />
+                                        <circle cx="40" cy="31" r="10" />
+                                        <circle cx="17" cy="45" r="10" />
+                                    </g>
+                                    <g fill="#df866e">
+                                        <circle cx="51" cy="38" r="10" />
+                                        <circle cx="64" cy="39" r="8" />
+                                        <circle cx="79" cy="42" r="9" />
+                                        <circle cx="94" cy="39" r="10" />
+                                    </g>
+                                    <g fill="#5b405e">
+                                        <circle cx="62" cy="48" r="8" />
+                                        <circle cx="76" cy="47" r="8" />
+                                        <circle cx="90" cy="46" r="10" />
+                                    </g>
+                                </svg>
+                                <canvas
+                                    hidden
+                                    class="absolute inset-0 size-full object-cover"
+                                ></canvas>
+                            </span>
+                            <span>Dots</span>
                             <svg
                                 aria-hidden="true"
-                                class="size-4 shrink-0"
-                                viewBox="0 0 24 24"
-                                fill="currentColor"
+                                class="absolute top-1.5 right-1.5 hidden size-4 rounded-full bg-panel/90 text-fg group-aria-pressed:block"
                             >
-                                <circle cx="12" cy="12" r="4" />
+                                <use href="#style-check" />
                             </svg>
-                            <span class="truncate">Dots</span>
                         </button>
                         <button
                             type="button"
                             id="rect"
+                            title="Greedy approximation with rectangles"
                             aria-pressed="false"
-                            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-label text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-control aria-pressed:text-fg"
+                            class="group relative grid min-w-0 cursor-pointer gap-0.5 rounded-lg bg-subtle p-1 pb-0.5 text-caption font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed aria-pressed:bg-control aria-pressed:text-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                            <span
+                                aria-hidden="true"
+                                class="relative block h-9 overflow-hidden rounded-md bg-section sm:h-11"
+                            >
+                                <svg
+                                    class="size-full group-data-thumbnail:hidden"
+                                    viewBox="0 0 96 44"
+                                    preserveAspectRatio="xMidYMid slice"
+                                >
+                                    <path fill="#9c6985" d="M0 0h96v44H0z" />
+                                    <path fill="#f8cf9c" d="M62 5h20v17H62z" />
+                                    <path
+                                        fill="#9e4d6a"
+                                        d="M0 29h17v-8h20v6h12v17H0z"
+                                    />
+                                    <path
+                                        fill="#b55d72"
+                                        d="M0 36h18v-7h12v5h13v10H0z"
+                                    />
+                                    <path
+                                        fill="#df866e"
+                                        d="M37 32h22v5h21v-5h16v12H37z"
+                                    />
+                                    <path
+                                        fill="#5b405e"
+                                        d="M60 42h20v-3h16v5H60z"
+                                    />
+                                    <path
+                                        fill="#815572"
+                                        d="M0 42h17v-3h19v5H0z"
+                                    />
+                                </svg>
+                                <canvas
+                                    hidden
+                                    class="absolute inset-0 size-full object-cover"
+                                ></canvas>
+                            </span>
+                            <span>Tiles</span>
                             <svg
                                 aria-hidden="true"
-                                class="size-4 shrink-0"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
+                                class="absolute top-1.5 right-1.5 hidden size-4 rounded-full bg-panel/90 text-fg group-aria-pressed:block"
                             >
-                                <rect
-                                    x="5"
-                                    y="5"
-                                    width="14"
-                                    height="14"
-                                    rx="1.5"
-                                />
+                                <use href="#style-check" />
                             </svg>
-                            <span class="truncate">Tiles</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="blocks"
+                            title="Adaptive quadtree blocks"
+                            aria-pressed="false"
+                            class="group relative grid min-w-0 cursor-pointer gap-0.5 rounded-lg bg-subtle p-1 pb-0.5 text-caption font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed aria-pressed:bg-control aria-pressed:text-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <span
+                                aria-hidden="true"
+                                class="relative block h-9 overflow-hidden rounded-md bg-section sm:h-11"
+                            >
+                                <svg
+                                    class="size-full group-data-thumbnail:hidden"
+                                    viewBox="0 0 96 44"
+                                    preserveAspectRatio="xMidYMid slice"
+                                >
+                                    <path fill="#9d748c" d="M0 0h96v44H0z" />
+                                    <path
+                                        fill="#87607e"
+                                        d="M0 0h24v22H0zm48 0h12v11H48zm24 11h12v11H72z"
+                                    />
+                                    <path
+                                        fill="#b58591"
+                                        d="M24 0h24v22H24zm36 0h12v11H60z"
+                                    />
+                                    <path
+                                        fill="#e7a582"
+                                        d="M60 11h12v11H60zm12-11h12v11H72z"
+                                    />
+                                    <path
+                                        fill="#f8cf9c"
+                                        d="M66 5.5h6v5.5h-6zm6 5.5h6v5.5h-6zm0-5.5h6V11h-6z"
+                                    />
+                                    <path
+                                        fill="#9e4d6a"
+                                        d="M0 22h24v22H0zm24 0h12v11H24zm12 11h12v11H36z"
+                                    />
+                                    <path
+                                        fill="#bc6675"
+                                        d="M24 33h12v11H24zm12-11h12v11H36z"
+                                    />
+                                    <path
+                                        fill="#df866e"
+                                        d="M48 22h24v22H48zm24 0h24v11H72z"
+                                    />
+                                    <path fill="#5b405e" d="M72 33h24v11H72z" />
+                                    <path
+                                        fill="#815572"
+                                        d="M60 33h12v11H60zm24 0h6v5.5h-6z"
+                                    />
+                                </svg>
+                                <canvas
+                                    hidden
+                                    class="absolute inset-0 size-full object-cover"
+                                ></canvas>
+                            </span>
+                            <span>Blocks</span>
+                            <svg
+                                aria-hidden="true"
+                                class="absolute top-1.5 right-1.5 hidden size-4 rounded-full bg-panel/90 text-fg group-aria-pressed:block"
+                            >
+                                <use href="#style-check" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            id="ink"
+                            title="Monochrome stippling"
+                            aria-pressed="false"
+                            class="group relative grid min-w-0 cursor-pointer gap-0.5 rounded-lg bg-subtle p-1 pb-0.5 text-caption font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed aria-pressed:bg-control aria-pressed:text-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <span
+                                aria-hidden="true"
+                                class="relative block h-9 overflow-hidden rounded-md bg-section sm:h-11"
+                            >
+                                <svg
+                                    class="size-full group-data-thumbnail:hidden"
+                                    viewBox="0 0 96 44"
+                                    preserveAspectRatio="xMidYMid slice"
+                                >
+                                    <defs>
+                                        <pattern
+                                            id="ink-light"
+                                            width="9"
+                                            height="8"
+                                            patternUnits="userSpaceOnUse"
+                                        >
+                                            <path
+                                                d="M2 2h.01M7 6h.01"
+                                                stroke="#382e38"
+                                                stroke-width="1.1"
+                                                stroke-linecap="round"
+                                            />
+                                        </pattern>
+                                        <pattern
+                                            id="ink-dense"
+                                            width="6"
+                                            height="5"
+                                            patternUnits="userSpaceOnUse"
+                                        >
+                                            <path
+                                                d="M1 1h.01M4 3h.01M1 4h.01"
+                                                stroke="#382e38"
+                                                stroke-width="1.7"
+                                                stroke-linecap="round"
+                                            />
+                                        </pattern>
+                                    </defs>
+                                    <path fill="#f8eddf" d="M0 0h96v44H0z" />
+                                    <path
+                                        fill="url(#ink-light)"
+                                        d="M0 0h96v44H0z"
+                                    />
+                                    <circle
+                                        cx="72"
+                                        cy="13"
+                                        r="10"
+                                        fill="#f8eddf"
+                                    />
+                                    <path
+                                        fill="url(#ink-dense)"
+                                        d="M0 34 16 27l11-11 26 19 21 3 22-11v17H0z"
+                                    />
+                                </svg>
+                                <canvas
+                                    hidden
+                                    class="absolute inset-0 size-full object-cover"
+                                ></canvas>
+                            </span>
+                            <span>Ink</span>
+                            <svg
+                                aria-hidden="true"
+                                class="absolute top-1.5 right-1.5 hidden size-4 rounded-full bg-panel/90 text-fg group-aria-pressed:block"
+                            >
+                                <use href="#style-check" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            id="facets"
+                            title="Low-poly triangles"
+                            aria-pressed="false"
+                            class="group relative grid min-w-0 cursor-pointer gap-0.5 rounded-lg bg-subtle p-1 pb-0.5 text-caption font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg active:bg-pressed aria-pressed:bg-control aria-pressed:text-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <span
+                                aria-hidden="true"
+                                class="relative block h-9 overflow-hidden rounded-md bg-section sm:h-11"
+                            >
+                                <svg
+                                    class="size-full group-data-thumbnail:hidden"
+                                    viewBox="0 0 96 44"
+                                    preserveAspectRatio="xMidYMid slice"
+                                >
+                                    <path fill="#9c6985" d="M0 0h96v44H0z" />
+                                    <path
+                                        fill="#b68b9d"
+                                        d="M0 0h45L27 17zm45 0h51L72 3z"
+                                    />
+                                    <path
+                                        fill="#af7588"
+                                        d="m45 0 20 20-38-3zm51 0v28l-17-9z"
+                                    />
+                                    <path
+                                        fill="#f8cf9c"
+                                        d="m72 3 10 10-17 7-4-10z"
+                                    />
+                                    <path fill="#e7a582" d="m82 13-3 6-14 1z" />
+                                    <path
+                                        fill="#a24c65"
+                                        d="m0 34 27-17 15 20L0 44z"
+                                    />
+                                    <path
+                                        fill="#c16675"
+                                        d="m27 17 33 15-18 5zM0 44l42-7 18 7z"
+                                    />
+                                    <path
+                                        fill="#df866e"
+                                        d="m65 20 31 8-36 4zm-23 17 18-5 16 5-16 7z"
+                                    />
+                                    <path
+                                        fill="#5b405e"
+                                        d="m96 28-20 9 20 7z"
+                                    />
+                                    <path fill="#815572" d="m76 37 20 7H60z" />
+                                </svg>
+                                <canvas
+                                    hidden
+                                    class="absolute inset-0 size-full object-cover"
+                                ></canvas>
+                            </span>
+                            <span>Facets</span>
+                            <svg
+                                aria-hidden="true"
+                                class="absolute top-1.5 right-1.5 hidden size-4 rounded-full bg-panel/90 text-fg group-aria-pressed:block"
+                            >
+                                <use href="#style-check" />
+                            </svg>
                         </button>
                     </div>
                 </div>
-                <div class="flex flex-col gap-2">
+                <div class="flex flex-col gap-1 sm:gap-2">
                     <div
                         class="flex items-center justify-between gap-2 text-label text-fg-muted"
                     >

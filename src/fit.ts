@@ -1,4 +1,16 @@
-export type Mode = "ellipse" | "rect" | "dot";
+import { blocks } from "./blocks.ts";
+import { facets } from "./facets.ts";
+import { ink } from "./ink.ts";
+
+export const MODES = [
+    "ellipse",
+    "dot",
+    "rect",
+    "blocks",
+    "ink",
+    "facets",
+] as const;
+export type Mode = (typeof MODES)[number];
 
 export type Mark = {
     x: number;
@@ -6,6 +18,7 @@ export type Mark = {
     w: number;
     h: number;
     color: string;
+    triangle?: [number, number, number, number, number, number];
 };
 
 type Shape = Omit<Mark, "color">;
@@ -42,6 +55,9 @@ export function* fit(
     mode: Mode
 ): Generator<Mark> {
     if (budget < 1) return;
+    if (mode === "blocks") return yield* blocks(rgba, width, height, budget);
+    if (mode === "ink") return yield* ink(rgba, width, height, budget);
+    if (mode === "facets") return yield* facets(rgba, width, height, budget);
 
     const count = width * height;
     const red = new Uint8Array(count);

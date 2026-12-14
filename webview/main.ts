@@ -1,5 +1,6 @@
 import { applyTheme } from "./theme";
-import { fit, type Mark, type Mode } from "../src/fit";
+import { modeButtons, paintMark, renderThumbnails } from "./picker";
+import { fit, MODES, type Mark, type Mode } from "../src/fit";
 import type { DriverToWebview, WebviewToDriver } from "../src/messages";
 
 type DrawdyApi = {
@@ -26,8 +27,11 @@ type BoardRequest = { type: "selection"; revision: number } | { type: "place" };
 type Notice = { text: string; tone?: "error" | "success" };
 
 const WORKING_SIDE = 384;
+const THUMBNAIL_SIDE = 96;
 const PREVIEW_SCALE = 3;
 const FRAME_BUDGET_MS = 8;
+const REFINEMENT_LEVELS = 20;
+const COARSE_BUDGET = 8;
 const DETAIL_DEBOUNCE_MS = 180;
 const AUTO_DURATION_MS = 2500;
 const REPLAY_DURATION_MS = 10000;
@@ -46,11 +50,6 @@ const uploadButtons =
     document.querySelectorAll<HTMLButtonElement>("[data-upload]");
 const selectionButtons =
     document.querySelectorAll<HTMLButtonElement>("[data-selection]");
-const modeButtons = {
-    ellipse: document.querySelector<HTMLButtonElement>("#ellipse")!,
-    dot: document.querySelector<HTMLButtonElement>("#dot")!,
-    rect: document.querySelector<HTMLButtonElement>("#rect")!,
-};
 const budgetInput = document.querySelector<HTMLInputElement>("#budget")!;
 const budgetValue = document.querySelector<HTMLElement>("#budget-value")!;
 const shapeReadout = document.querySelector<HTMLElement>("#shape-readout")!;
@@ -135,21 +134,6 @@ function cancelGeneration(): void {
     frameId = detailTimer = 0;
 }
 
-function paintMark(
-    context: CanvasRenderingContext2D,
-    { x, y, w, h, color }: Mark,
-    rectangle: boolean
-): void {
-    context.fillStyle = color;
-    if (rectangle) {
-        context.fillRect(x, y, w, h);
-    } else {
-        context.beginPath();
-        context.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
-        context.fill();
-    }
-}
-
 function startGeneration(duration: number): void {
     if (!source) return;
 
@@ -165,7 +149,14 @@ function startGeneration(duration: number): void {
 
     const { width, height, rgba } = source;
     const run: Mosaic = { mode, budget: budgetInput.valueAsNumber, marks: [] };
-    const sequence = fit(rgba, width, height, run.budget, run.mode);
+    const refining = run.mode === "blocks" || run.mode === "facets";
+    const createSequence = (budget: number, marks: Mark[]) => ({
+        budget,
+        marks,
+        sequence: fit(rgba, width, height, budget, run.mode),
+    });
+    let pending = refining ? null : createSequence(run.budget, run.marks);
+    let completedBudget = 0;
     mosaic = run;
     context.setTransform(PREVIEW_SCALE, 0, 0, PREVIEW_SCALE, 0, 0);
     context.clearRect(0, 0, width, height);
@@ -176,24 +167,44 @@ function startGeneration(duration: number): void {
         startedAt ??= now;
         const elapsed =
             duration === 0 ? 1 : Math.min(1, (now - startedAt) / duration);
-        const target = Math.max(1, Math.ceil(run.budget * elapsed ** 3));
+        const level =
+            Math.floor(elapsed * REFINEMENT_LEVELS) / REFINEMENT_LEVELS;
+        const coarse = Math.min(COARSE_BUDGET, run.budget);
+        const target = refining
+            ? Math.ceil(coarse + (run.budget - coarse) * level ** 2)
+            : Math.max(1, Math.ceil(run.budget * elapsed ** 3));
         const deadline = performance.now() + FRAME_BUDGET_MS;
         let finished = false;
 
         try {
-            while (run.marks.length < target && performance.now() < deadline) {
-                const next = sequence.next();
-                if (next.done) {
-                    finished = true;
-                    break;
+            if (!pending && target > completedBudget) {
+                pending = createSequence(target, []);
+            }
+            if (pending) {
+                const { budget, marks, sequence } = pending;
+                const limit = refining ? budget : target;
+                while (marks.length < limit && performance.now() < deadline) {
+                    const next = sequence.next();
+                    if (next.done) {
+                        finished = true;
+                        break;
+                    }
+                    if (!refining)
+                        paintMark(context, next.value, run.mode, marks.length);
+                    marks.push(next.value);
                 }
 
-                paintMark(
-                    context,
-                    next.value,
-                    run.marks.length === 0 || run.mode === "rect"
-                );
-                run.marks.push(next.value);
+                finished ||= marks.length === budget;
+                if (finished && refining) {
+                    context.clearRect(0, 0, width, height);
+                    for (const [index, mark] of marks.entries()) {
+                        paintMark(context, mark, run.mode, index);
+                    }
+                    run.marks = marks;
+                    completedBudget = budget;
+                    pending = null;
+                    finished = budget === run.budget;
+                }
             }
         } catch {
             frameId = 0;
@@ -206,7 +217,7 @@ function startGeneration(duration: number): void {
             return;
         }
 
-        if (finished || run.marks.length === run.budget) {
+        if (finished) {
             frameId = 0;
         } else {
             frameId = requestAnimationFrame(step);
@@ -243,9 +254,10 @@ function rebuild(debounce = false, isReplay = false): void {
 function readRaster(
     image: CanvasImageSource,
     originalWidth: number,
-    originalHeight: number
+    originalHeight: number,
+    longestSide = WORKING_SIDE
 ): Source {
-    const scale = WORKING_SIDE / Math.max(originalWidth, originalHeight);
+    const scale = longestSide / Math.max(originalWidth, originalHeight);
     const width = Math.max(1, Math.round(originalWidth * scale));
     const height = Math.max(1, Math.round(originalHeight * scale));
     const canvas = document.createElement("canvas");
@@ -284,6 +296,14 @@ function adoptRaster(
     context.imageSmoothingQuality = "high";
     context.drawImage(image, 0, 0, highWidth, highHeight);
     source = { ...raster, sourceId };
+
+    const thumbnail = readRaster(
+        originalCanvas,
+        highWidth,
+        highHeight,
+        THUMBNAIL_SIDE
+    );
+    renderThumbnails(thumbnail.rgba, thumbnail.width, thumbnail.height);
 }
 
 async function readImage(
@@ -484,7 +504,7 @@ document.addEventListener("paste", (event) => {
     void useImage(file);
 });
 
-for (const key of Object.keys(modeButtons) as Mode[]) {
+for (const key of MODES) {
     modeButtons[key].addEventListener("click", () => {
         if (mode === key) return;
         modeButtons[mode].setAttribute("aria-pressed", "false");

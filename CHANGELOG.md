@@ -1,5 +1,10 @@
 # Mosaic
 
+## 1.1.0
+
+- Compare six styles with previews generated from your image.
+- Try Blocks for adaptive rectangles, Ink for monochrome stippling and Facets for low-poly triangles. Ellipses is now called Paint.
+
 ## 1.0.1
 
 - Match the Drawdy panel theme and keep placement controls visible while previewing an image.

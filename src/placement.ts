@@ -1,5 +1,5 @@
 import type { DrawdyElementSchema } from "@drawdy/driver-protocol";
-import type { Mark, Mode } from "./fit";
+import { MODES, type Mark, type Mode } from "./fit.ts";
 import type { WebviewToDriver } from "./messages";
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -58,7 +58,8 @@ export function isValidPlacement(value: unknown): value is PlaceMessage {
         value as Partial<PlaceMessage>;
     if (
         type !== "place" ||
-        (mode !== "ellipse" && mode !== "rect" && mode !== "dot") ||
+        !mode ||
+        !MODES.includes(mode) ||
         !isValidSide(width) ||
         !isValidSide(height) ||
         (sourceId !== undefined &&
@@ -69,8 +70,26 @@ export function isValidPlacement(value: unknown): value is PlaceMessage {
     )
         return false;
 
-    for (const mark of marks) {
+    for (const [index, mark] of marks.entries()) {
         if (!isValidMark(mark, width, height)) return false;
+        const t = mark.triangle;
+        if (mode !== "facets" || index === 0) {
+            if (t !== undefined) return false;
+            continue;
+        }
+        if (
+            !Array.isArray(t) ||
+            t.length !== 6 ||
+            !Array.from(t).every(
+                (v, i) =>
+                    Number.isFinite(v) &&
+                    v >= 0 &&
+                    v <= (i % 2 ? height : width)
+            )
+        )
+            return false;
+        const [ax, ay, bx, by, cx, cy] = t;
+        if ((bx - ax) * (cy - ay) === (by - ay) * (cx - ax)) return false;
     }
     return true;
 }
@@ -140,24 +159,62 @@ export function markElements(
     imageWidth: number,
     rect: Rect,
     generateId: () => string
-): Shape[] {
+): (Shape | Extract<DrawdyElementSchema, { type: "line" }>)[] {
     const scale = rect.width / imageWidth;
     const groupId = generateId();
-    return marks.map(({ x, y, w, h, color }, index) => ({
-        type: "shape",
-        componentType: index === 0 || mode === "rect" ? "rect" : "circle",
-        drawdyElementId: generateId(),
-        groupId,
-        x: rect.x + x * scale,
-        y: rect.y + y * scale,
-        width: w * scale,
-        height: h * scale,
-        fillColor: color,
-        fillStyle: "solid",
-        opacity: 1,
-        strokeColor: "transparent",
-        strokeWidth: 0,
-        cornerRadius: 0,
-        roughness: 0,
-    }));
+    const point = (x: number, y: number): [number, number] => [
+        rect.x + x * scale,
+        rect.y + y * scale,
+    ];
+    return marks.map(({ x, y, w, h, color, triangle }, index) => {
+        if (triangle) {
+            const [ax, ay, bx, by, cx, cy] = triangle;
+            const vertex = point(bx, by);
+            // Three coincident bends keep each Catmull-Rom segment on one triangle edge. Drawdy closes the fill.
+            return {
+                type: "line",
+                drawdyElementId: generateId(),
+                groupId,
+                from: point(ax, ay),
+                bend: [vertex, vertex, vertex],
+                to: point(cx, cy),
+                color: "transparent",
+                fillColor: color,
+                fillStyle: "solid",
+                strokeWidth: 0,
+                roughness: 0,
+            };
+        }
+        // Some Drawdy renderers round even zero-radius rectangles. Bleed only across interior edges.
+        if (mode === "blocks") {
+            const bleed = Math.min(1, w / 7, h / 7);
+            const left = Math.min(x, bleed);
+            const top = Math.min(y, bleed);
+            w += left + Math.min(imageWidth - x - w, bleed);
+            h +=
+                top + Math.max(0, Math.min(rect.height / scale - y - h, bleed));
+            x -= left;
+            y -= top;
+        }
+        return {
+            type: "shape",
+            componentType:
+                index === 0 || mode === "rect" || mode === "blocks"
+                    ? "rect"
+                    : "circle",
+            drawdyElementId: generateId(),
+            groupId,
+            x: rect.x + x * scale,
+            y: rect.y + y * scale,
+            width: w * scale,
+            height: h * scale,
+            fillColor: color,
+            fillStyle: "solid",
+            opacity: 1,
+            strokeColor: "transparent",
+            strokeWidth: 0,
+            cornerRadius: 0,
+            roughness: 0,
+        };
+    });
 }

@@ -65,6 +65,7 @@ test("Shapes share a group and use the mode after the rectangular background.", 
         ["ellipse", "circle"],
         ["rect", "rect"],
         ["dot", "circle"],
+        ["ink", "circle"],
     ] as const) {
         let nextId = 0;
         const [background, detail] = markElements(
@@ -162,4 +163,61 @@ test("Placement rejects malformed colors and marks outside the finite image boun
             false
         );
     }
+});
+
+test("Blocks overlap at interior seams and preserve the image boundary.", () => {
+    const [a, b] = markElements(
+        [0, 50].map((x) => ({ x, y: 0, w: 50, h: 100, color: "#112233" })),
+        "blocks",
+        100,
+        { x: 10, y: 20, width: 200, height: 200 },
+        () => "id"
+    );
+    assert.equal(a.type, "shape");
+    assert.equal(b.type, "shape");
+    assert.equal(a.componentType, "rect");
+    assert.equal(b.componentType, "rect");
+    assert.equal(a.x, 10);
+    assert.equal(b.x + b.width, 210);
+    assert.equal(a.y, 20);
+    assert.equal(b.height, 200);
+    assert.ok(a.x + a.width > b.x);
+});
+
+test("Facets keeps a single group of filled paths with scaled vertices and rejects invalid geometry.", () => {
+    const triangle: [number, number, number, number, number, number] = [
+        0, 0, 200, 0, 0, 100,
+    ];
+    const marks = [MARKS[0], { ...MARKS[0], triangle }];
+    const message = { ...MESSAGE, mode: "facets", marks };
+    assert.ok(isValidPlacement(message));
+    assert.ok(!isValidPlacement({ ...message, mode: "rect" }));
+    for (const bad of [
+        undefined,
+        [0, 0, 0, 0, 0, 1],
+        [1, 0, 2, 4, 1, NaN],
+        [1, 0, 5, 100, 201, 2],
+        [1, 2],
+    ]) {
+        assert.ok(
+            !isValidPlacement({
+                ...message,
+                marks: [marks[0], { ...marks[1], triangle: bad }],
+            })
+        );
+    }
+    let id = 0;
+    const [background, path] = markElements(
+        marks,
+        "facets",
+        200,
+        { x: 20, y: 30, width: 400, height: 200 },
+        () => String(++id)
+    );
+    assert.equal(path.type, "line");
+    assert.equal(path.groupId, background.groupId);
+    assert.deepEqual(path.from, [20, 30]);
+    assert.deepEqual(path.bend, Array(3).fill([420, 30]));
+    assert.deepEqual(path.to, [20, 230]);
+    assert.equal(path.fillColor, marks[1].color);
 });
