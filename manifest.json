@@ -2,7 +2,7 @@
     "driverId": "mickyngub.mosaic",
     "driverName": "Mosaic",
     "driverVersion": "1.1.0",
-    "description": "Turn any image into editable shapes. Select a board image or drop in a file, then compare six previews made from your image. Choose Paint, Dots, Tiles, Blocks, Ink or Facets. Adjust the shape budget, replay the drawing or stop early. Place the result as one editable group and keep the original intact.",
+    "description": "Turn one photo into editable shapes. Select an image on your board or drop in a file, then pick from six previews. Try a portrait in ink, a landscape in coloured triangles or a sketch in overlapping dots. Stop when the detail looks right and click Place on board. Made for illustrators, teachers and anyone building a mood board.",
     "icon": "icon.png",
     "main": "main.js",
     "permissions": ["dom", "scene"]

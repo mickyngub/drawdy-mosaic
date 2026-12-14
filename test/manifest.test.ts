@@ -3,9 +3,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-// Drawdy's marketplace refuses a submission whose manifest breaks its schema,
-// and its build lane fails one over these limits or with imports it cannot
-// resolve, so the repository is held to the same rules before it is submitted.
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (path: string) => readFileSync(join(ROOT, path));
 const manifest = JSON.parse(read("manifest.json").toString("utf8"));
@@ -20,7 +17,7 @@ const LIMITS = {
 const IMPORTABLE = ["@drawdy/driver-protocol"];
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-test("the manifest passes Drawdy's submission schema", () => {
+test("keeps the manifest within Drawdy submission limits", () => {
     assert.match(
         manifest.driverId,
         /^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/
@@ -43,10 +40,17 @@ test("the manifest passes Drawdy's submission schema", () => {
         manifest.icon,
         /^(?!\/)(?!.*(^|\/)\.\.(\/|$))[A-Za-z0-9._/-]+\.(png|webp|svg)$/i
     );
+    assert.ok(manifest.icon.length <= 200);
+    assert.ok(manifest.main.length <= 100);
+    assert.deepEqual(manifest.permissions, ["dom", "scene"]);
+    assert.equal(
+        manifest.driverVersion,
+        JSON.parse(read("package.json").toString()).version
+    );
     assert.match(manifest.main, /^[A-Za-z0-9._-]+\.js$/);
 });
 
-test("the listing files fit Drawdy's limits and the changelog has this version", () => {
+test("keeps listing files within limits and documents the current version", () => {
     const icon = read(manifest.icon);
     assert.ok(
         icon.length <= LIMITS.icon,
@@ -77,7 +81,7 @@ test("the listing files fit Drawdy's limits and the changelog has this version",
     );
 });
 
-test("the entry exists and imports nothing Drawdy's build cannot resolve", () => {
+test("restricts driver imports to packages available in the marketplace build", () => {
     assert.ok(
         existsSync(join(ROOT, "src", "index.ts")),
         "src/index.ts is missing"

@@ -2,6 +2,8 @@
 
 ## 1.1.0
 
+- Keep the preview and controls steady while switching styles, replaying or placing a mosaic.
+- Ignore outdated image reads and cancel pending placement before it reaches the board when you press Escape.
 - Compare six styles with previews generated from your image.
 - Try Blocks for adaptive rectangles, Ink for monochrome stippling and Facets for low-poly triangles. Ellipses is now called Paint.
 

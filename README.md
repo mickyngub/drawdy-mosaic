@@ -1,37 +1,43 @@
-# Mosaic for Drawdy
+# Mosaic ✎(・∀・)
 
-Turn a photo, sketch or illustration into a group of editable shapes. Mosaic works locally in the extension panel. It leaves the original image in place.
+**one photo, six ways to draw it.**
 
-1. Select one image on the board and open **Mosaic**, or upload, drop or paste an image into the panel.
-2. Compare the six style previews generated from your image, then pick a style.
-3. Set the shape budget. Watch the preview build, stop early if you like the result, or replay it.
-4. Choose **Place on board**. Move the group as a whole or ungroup it to edit individual shapes. Undo removes the placement in one step.
+Mosaic turns an image into a group of editable Drawdy shapes. Try a different style beside the original, then ungroup the result to change a colour or move a single dot. ✧
 
-## Styles
+![Choose Facets for the Mona Lisa, place the triangles beside the original, then choose Ink and place a dotted portrait alongside it.](https://raw.githubusercontent.com/mickyngub/drawdy-mosaic/main/docs/media/mosaic.gif)
 
-| Style  | How it builds the image                                                                                  |
-| ------ | -------------------------------------------------------------------------------------------------------- |
-| Paint  | Layers coloured ellipses, adding detail where the colours differ most from the source.                   |
-| Dots   | Overlaps coloured circles of different sizes.                                                            |
-| Tiles  | Layers rectangles for hard edges and patches of colour.                                                  |
-| Blocks | Divides detailed regions into smaller rectangles while keeping flat areas large.                         |
-| Ink    | Builds dark tones with black dots on white paper.                                                        |
-| Facets | Divides the image into flat-coloured triangles. Each triangle is a filled Drawdy line with a sharp bend. |
+---
 
-## Image and board limits
+## let's draw ٩(◕‿◕)۶
 
-Mosaic reads the original image, including any parts hidden by a board crop. It fits the image to a 384-pixel working grid on the long side and flattens transparency onto white.
+1. Click the **Mona Lisa** in the extension rail.
+2. Choose **Upload image**, drop or paste a file, or select one board image and click **Use board selection**.
+3. Pick a preview and adjust **Shape budget**. Click **Stop** when you like the level of detail.
+4. Click **Place on board**. Move the group together or ungroup it to edit individual shapes.
 
-The budget includes any background shape. A flat image may need just one shape. Mosaic starts at the maximum of 4,650 shapes. Lower the budget for a simpler result. Each shape counts toward your board limit. Reducing the budget also makes a large board easier to edit.
+> (・_・;) **Seeing more of the photo than expected?** Mosaic reads the full image behind a board crop. Upload a cropped file to use just that part.
 
-## Privacy
+---
 
-The extension requests access to the panel and the board. The panel loads Google Sans Flex from jsDelivr. Your images stay local during conversion. Placed shapes follow the board's normal storage and sharing settings.
+## make it yours (｡•̀ᴗ-)✧
 
-## Development
+- **Paint** layers soft ovals. **Dots** uses circles and **Tiles** uses rectangles.
+- **Blocks** keeps large areas of flat colour and breaks detailed areas into smaller rectangles.
+- **Ink** builds shadows from dark dots on white. **Facets** divides the image into coloured triangles.
+- **Show original** lets you compare the two images. **Replay** draws the mosaic again at a slower pace.
 
-Use Node 24 and pnpm. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. On a local Drawdy board, open the command palette with Cmd/Ctrl+K, choose **Add extension dev server**, and connect to `localhost:5190`.
+---
 
-Run `pnpm build` to refresh `src/webview-html.ts`, the standalone preview in `dist/webview-standalone.html` and the extension archive in `dist/mickyngub-mosaic.drawdyx`. Commit the generated module with panel changes because Drawdy builds directly from `src/index.ts`. Run `pnpm typecheck` and `pnpm test` before committing.
+## little things to try (っ˘ω˘ς )
 
-[Drawdy Driver Protocol](https://ddp.drawdy.io/)
+- Turn a team photo into an **Ink** print for a workshop board.
+- Try **Blocks** on a sunset, then pull out five rectangles to make a colour palette.
+- Stop **Facets** early and recolour one triangle to give a portrait a bright accent.
+
+---
+
+**the small print**
+
+Mosaic requests panel and board access. It processes images locally and loads Google Sans Flex from jsDelivr. Placed shapes use your board’s usual storage and sharing settings. Each shape counts towards the board limit, so lower the default budget of 4,650 on a busy board.
+
+The demo uses Leonardo da Vinci’s public-domain _Mona Lisa_. Mosaic is [MIT licensed](https://github.com/mickyngub/drawdy-mosaic/blob/main/LICENSE). See [DEVELOPMENT.md](https://github.com/mickyngub/drawdy-mosaic/blob/main/DEVELOPMENT.md) to build it locally.
