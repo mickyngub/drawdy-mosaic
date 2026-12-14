@@ -17,22 +17,22 @@
         >
             <section
                 aria-label="Image preview"
-                class="flex min-w-0 shrink-0 flex-col gap-1 has-data-loaded:grow sm:flex-1"
+                class="flex min-h-34 min-w-0 flex-1 flex-col gap-1 sm:min-h-49"
             >
                 <div
                     id="stage"
-                    class="group relative rounded-xl data-loaded:min-h-30 data-loaded:flex-1 data-loaded:overflow-hidden data-loaded:bg-section data-loaded:data-dragover:bg-hover sm:data-loaded:min-h-40"
+                    class="group relative min-h-0 flex-1 rounded-xl data-loaded:overflow-hidden data-loaded:bg-section data-loaded:data-dragover:bg-hover"
                 >
                     <div
                         id="empty-state"
-                        class="flex flex-col items-start gap-2"
+                        class="flex h-full flex-col items-start gap-1"
                     >
                         <button
                             type="button"
                             data-upload
                             aria-label="Upload image"
                             aria-describedby="upload-hint"
-                            class="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center transition-colors hover:bg-hover active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-dragover:bg-hover sm:py-6"
+                            class="flex w-full flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-2 py-1 text-center transition-colors hover:bg-hover active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-dragover:bg-hover"
                         >
                             <svg
                                 aria-hidden="true"
@@ -96,9 +96,9 @@
                 <div
                     id="preview-actions"
                     hidden
-                    class="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                    class="@container flex shrink-0 items-center justify-between gap-1"
                 >
-                    <div class="flex flex-wrap items-center gap-0.5">
+                    <div class="flex items-center gap-0.5 whitespace-nowrap">
                         <button
                             id="compare"
                             type="button"
@@ -117,7 +117,9 @@
                                     d="M3 4H21C21.5523 4 22 4.44772 22 5V19C22 19.5523 21.5523 20 21 20H3C2.44772 20 2 19.5523 2 19V5C2 4.44772 2.44772 4 3 4ZM4 6V18H11V6H4ZM13 6V18H20V6H13Z"
                                 />
                             </svg>
-                            Show original
+                            <span class="@max-[17rem]:sr-only"
+                                >Show original</span
+                            >
                         </button>
                         <button
                             id="replay"
@@ -601,7 +603,9 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex flex-col gap-1 sm:gap-2">
+                <div
+                    class="flex min-h-14.5 flex-col gap-1 sm:min-h-16.5 sm:gap-2"
+                >
                     <div
                         class="flex items-center justify-between gap-2 text-label text-fg-muted"
                     >
@@ -624,7 +628,7 @@
                     <div
                         id="shape-readout"
                         hidden
-                        class="flex min-h-4 flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                        class="flex h-4.5 items-center justify-between gap-2 whitespace-nowrap"
                     >
                         <span
                             id="shape-count"
@@ -644,12 +648,12 @@
         </main>
 
         <footer
-            class="flex shrink-0 flex-col gap-2 border-t border-divider px-4 py-3"
+            class="flex shrink-0 flex-col gap-1 border-t border-divider px-4 py-2"
         >
             <p
                 id="status"
                 role="status"
-                class="text-body wrap-anywhere text-fg-subtle empty:hidden data-[tone=error]:text-danger data-[tone=success]:text-success"
+                class="h-9 overflow-y-auto text-body wrap-anywhere text-fg-subtle data-[tone=error]:text-danger data-[tone=success]:text-success"
             ></p>
             <button
                 id="place"
