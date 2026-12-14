@@ -2,13 +2,32 @@ import { fit, MODES, type Mark, type Mode } from "../src/fit";
 
 const THUMBNAIL_BUDGET_MS = 4;
 const THUMBNAIL_SCALE = 2;
+const INK_THUMBNAIL_MARKS = 700;
+const DEFAULT_THUMBNAIL_MARKS = 300;
 
-export const modeButtons = Object.fromEntries(
-    MODES.map((mode) => [
-        mode,
-        document.querySelector<HTMLButtonElement>(`#${mode}`)!,
-    ])
-) as Record<Mode, HTMLButtonElement>;
+export function requireElement<T extends Element>(
+    selector: string,
+    elementType: abstract new () => T,
+    root: ParentNode = document
+): T {
+    const element = root.querySelector(selector);
+    if (!(element instanceof elementType))
+        throw new Error(`Missing Mosaic element ${selector}`);
+    return element;
+}
+
+function requireModeButton(mode: Mode): HTMLButtonElement {
+    return requireElement(`#${mode}`, HTMLButtonElement);
+}
+
+export const modeButtons = {
+    ellipse: requireModeButton("ellipse"),
+    dot: requireModeButton("dot"),
+    rect: requireModeButton("rect"),
+    blocks: requireModeButton("blocks"),
+    ink: requireModeButton("ink"),
+    facets: requireModeButton("facets"),
+} satisfies Record<Mode, HTMLButtonElement>;
 
 let thumbnailFrame = 0;
 
@@ -44,7 +63,7 @@ export function renderThumbnails(
     cancelAnimationFrame(thumbnailFrame);
     const thumbnails = MODES.map((mode) => {
         const button = modeButtons[mode];
-        const canvas = button.querySelector("canvas")!;
+        const canvas = requireElement("canvas", HTMLCanvasElement, button);
         button.removeAttribute("data-thumbnail");
         canvas.hidden = true;
         return { mode, button, canvas };
@@ -67,7 +86,7 @@ export function renderThumbnails(
             rgba,
             width,
             height,
-            mode === "ink" ? 700 : 300,
+            mode === "ink" ? INK_THUMBNAIL_MARKS : DEFAULT_THUMBNAIL_MARKS,
             mode
         );
         let painted = 0;

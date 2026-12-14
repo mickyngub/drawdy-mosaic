@@ -15,6 +15,7 @@ export type WebviewToDriver =
       };
 
 export type DriverToWebview =
+    | { type: "reset" }
     | { type: "theme"; styling: ModuleStyling }
     | { type: "source"; blob: Blob; sourceId: string }
     | { type: "error"; message: string }

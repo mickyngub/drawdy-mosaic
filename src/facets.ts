@@ -9,20 +9,23 @@ type Tile = {
     priority: number;
 };
 
-const minimumSplitArea = 0.25;
-const areaWeight = 0.25;
+const MIN_SPLIT_AREA_PX2 = 0.25;
+const SPLIT_AREA_WEIGHT = 0.25;
+const SHARED_EDGE_TOLERANCE_PX = 1e-10;
 
 function colorHex(red: number, green: number, blue: number): string {
     const rgb =
         (Math.round(red) << 16) | (Math.round(green) << 8) | Math.round(blue);
-    return "#" + rgb.toString(16).padStart(6, "0");
+    const hex = "#" + rgb.toString(16).padStart(6, "0");
+    return hex;
 }
 
 function squaredLength(a: Point, b: Point): number {
-    return (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+    const lengthSquared = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+    return lengthSquared;
 }
 
-function splitTriangle(
+function splitTriangleAcrossLongestEdge(
     [a, b, c]: Triangle,
     fraction: number
 ): [Triangle, Triangle] {
@@ -45,13 +48,14 @@ function splitTriangle(
         x: start.x + (end.x - start.x) * fraction,
         y: start.y + (end.y - start.y) * fraction,
     };
-    return [
+    const halves: [Triangle, Triangle] = [
         [start, split, opposite],
         [split, end, opposite],
     ];
+    return halves;
 }
 
-function pushTile(queue: Tile[], tile: Tile): void {
+function queueTileByPriority(queue: Tile[], tile: Tile): void {
     let index = queue.length;
     queue.push(tile);
     while (index > 0) {
@@ -63,7 +67,7 @@ function pushTile(queue: Tile[], tile: Tile): void {
     queue[index] = tile;
 }
 
-function popTile(queue: Tile[]): Tile | undefined {
+function takeHighestPriorityTile(queue: Tile[]): Tile | undefined {
     const first = queue[0];
     const last = queue.pop();
     if (!last || queue.length === 0) return first;
@@ -84,9 +88,9 @@ function popTile(queue: Tile[]): Tile | undefined {
     return first;
 }
 
-function pixelBoundary(coordinate: number): number {
-    // Half-open spans give a shared edge to one tile even when it crosses a pixel center.
-    return Math.ceil(coordinate - 0.5 - 1e-10);
+function halfOpenSpanBoundary(coordinate: number): number {
+    const boundary = Math.ceil(coordinate - 0.5 - SHARED_EDGE_TOLERANCE_PX);
+    return boundary;
 }
 
 export function* facets(
@@ -152,7 +156,7 @@ export function* facets(
     const queue: Tile[] = [];
     const leaves: Tile[] = [];
 
-    function addTile(triangle: Triangle): void {
+    function measureTileAndQueueIfSplittable(triangle: Triangle): void {
         const [a, b, c] = triangle;
         const area =
             Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2;
@@ -173,8 +177,8 @@ export function* facets(
                 center < middle.y
                     ? top.x + (center - top.y) * upperSlope
                     : middle.x + (center - middle.y) * lowerSlope;
-            const left = pixelBoundary(Math.min(longX, shortX));
-            const right = pixelBoundary(Math.max(longX, shortX));
+            const left = halfOpenSpanBoundary(Math.min(longX, shortX));
+            const right = halfOpenSpanBoundary(Math.max(longX, shortX));
             const row = y * stride;
             count += right - left;
             red += rowRed[row + right] - rowRed[row + left];
@@ -199,8 +203,8 @@ export function* facets(
         }
 
         const priority =
-            area >= minimumSplitArea && error > 0
-                ? error + areaWeight * area
+            area >= MIN_SPLIT_AREA_PX2 && error > 0
+                ? error + SPLIT_AREA_WEIGHT * area
                 : 0;
         const tile = {
             triangle,
@@ -208,7 +212,7 @@ export function* facets(
             color: colorHex(red / count, green / count, blue / count),
             priority,
         };
-        if (priority > 0) pushTile(queue, tile);
+        if (priority > 0) queueTileByPriority(queue, tile);
         else leaves.push(tile);
     }
 
@@ -216,20 +220,23 @@ export function* facets(
     const topRight = { x: width, y: 0 };
     const bottomRight = { x: width, y: height };
     const bottomLeft = { x: 0, y: height };
-    addTile([topLeft, topRight, bottomRight]);
-    addTile([topLeft, bottomRight, bottomLeft]);
+    measureTileAndQueueIfSplittable([topLeft, topRight, bottomRight]);
+    measureTileAndQueueIfSplittable([topLeft, bottomRight, bottomLeft]);
 
     let seed = 0x6d2b79f5;
     for (let leafCount = 2; leafCount < budget - 1; leafCount++) {
-        const tile = popTile(queue);
+        const tile = takeHighestPriorityTile(queue);
         if (!tile) break;
         seed ^= seed << 13;
         seed ^= seed >>> 17;
         seed ^= seed << 5;
         const fraction = 0.38 + 0.24 * ((seed >>> 0) / 0x100000000);
-        const [first, second] = splitTriangle(tile.triangle, fraction);
-        addTile(first);
-        addTile(second);
+        const [first, second] = splitTriangleAcrossLongestEdge(
+            tile.triangle,
+            fraction
+        );
+        measureTileAndQueueIfSplittable(first);
+        measureTileAndQueueIfSplittable(second);
     }
 
     leaves.push(...queue);

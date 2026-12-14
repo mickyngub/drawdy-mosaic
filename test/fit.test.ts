@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fit, type Mark, type Mode } from "../src/fit.ts";
+import { MAX_MARKS, MAX_SIDE } from "../src/placement.ts";
 
-const modes: Mode[] = ["ellipse", "rect", "dot"];
-const sampleWidth = 43;
-const sampleHeight = 29;
-const minBudget = 100;
-const maxBudget = 4_650;
-const longestSide = 384;
-const skinnySize = 17;
+const OVERLAPPING_SHAPE_MODES = ["ellipse", "rect", "dot"] satisfies Mode[];
+const SAMPLE_WIDTH = 43;
+const SAMPLE_HEIGHT = 29;
+const SAMPLE_BUDGET = 100;
+const SKINNY_SIDE = 17;
 
 function createImage(
     width: number,
@@ -43,36 +42,42 @@ function paintMark(
     }
 }
 
-const sample = createImage(sampleWidth, sampleHeight, (x, y) => [
+const sample = createImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, (x, y) => [
     (x * 47 + y * 17) % 256,
     (x * 19 + y * 37) % 256,
     (x * 11 + y * 23) % 256,
     255,
 ]);
 
-for (const mode of modes) {
-    test(`Fitting with ${mode} marks produces a deterministic sequence within the image and budget.`, () => {
+for (const mode of OVERLAPPING_SHAPE_MODES) {
+    test(`produces a deterministic sequence of ${mode} marks within the image and budget`, () => {
         const marks = [
-            ...fit(sample, sampleWidth, sampleHeight, minBudget, mode),
+            ...fit(sample, SAMPLE_WIDTH, SAMPLE_HEIGHT, SAMPLE_BUDGET, mode),
         ];
         assert.deepEqual(marks, [
-            ...fit(sample.slice(), sampleWidth, sampleHeight, minBudget, mode),
+            ...fit(
+                sample.slice(),
+                SAMPLE_WIDTH,
+                SAMPLE_HEIGHT,
+                SAMPLE_BUDGET,
+                mode
+            ),
         ]);
-        assert.equal(marks.length, minBudget);
+        assert.equal(marks.length, SAMPLE_BUDGET);
         for (const [index, mark] of marks.entries()) {
             assert.ok(Number.isInteger(mark.x) && Number.isInteger(mark.y));
             assert.ok(Number.isInteger(mark.w) && Number.isInteger(mark.h));
             assert.ok(mark.x >= 0 && mark.y >= 0);
             assert.ok(mark.w >= 1 && mark.h >= 1);
-            assert.ok(mark.x + mark.w <= sampleWidth);
-            assert.ok(mark.y + mark.h <= sampleHeight);
+            assert.ok(mark.x + mark.w <= SAMPLE_WIDTH);
+            assert.ok(mark.y + mark.h <= SAMPLE_HEIGHT);
             assert.match(mark.color, /^#[0-9a-f]{6}$/);
             if (mode === "dot" && index > 0) assert.equal(mark.w, mark.h);
         }
     });
 
-    test(`Every fitted ${mode} mark after the background reduces weighted squared RGB error.`, () => {
-        const pixels = new Uint32Array(sampleWidth * sampleHeight);
+    test(`reduces weighted squared RGB error with each ${mode} mark after the background`, () => {
+        const pixels = new Uint32Array(SAMPLE_WIDTH * SAMPLE_HEIGHT);
         const luminance = Float64Array.from(pixels, (_, pixel) => {
             const offset = pixel * 4;
             return (
@@ -82,13 +87,13 @@ for (const mode of modes) {
             );
         });
         const weights = luminance.map((light, pixel) => {
-            const x = pixel % sampleWidth;
-            const y = Math.floor(pixel / sampleWidth);
+            const x = pixel % SAMPLE_WIDTH;
+            const y = Math.floor(pixel / SAMPLE_WIDTH);
             const neighbors = [
                 x > 0 ? pixel - 1 : pixel,
-                x < sampleWidth - 1 ? pixel + 1 : pixel,
-                y > 0 ? pixel - sampleWidth : pixel,
-                y < sampleHeight - 1 ? pixel + sampleWidth : pixel,
+                x < SAMPLE_WIDTH - 1 ? pixel + 1 : pixel,
+                y > 0 ? pixel - SAMPLE_WIDTH : pixel,
+                y < SAMPLE_HEIGHT - 1 ? pixel + SAMPLE_WIDTH : pixel,
             ];
             const contrast = Math.max(
                 ...neighbors.map((neighbor) =>
@@ -114,16 +119,16 @@ for (const mode of modes) {
 
         const [background, ...marks] = fit(
             sample,
-            sampleWidth,
-            sampleHeight,
-            minBudget,
+            SAMPLE_WIDTH,
+            SAMPLE_HEIGHT,
+            SAMPLE_BUDGET,
             mode
         );
-        paintMark(pixels, sampleWidth, background, "rect");
+        paintMark(pixels, SAMPLE_WIDTH, background, "rect");
         const initialError = measureWeightedError();
         let previousError = initialError;
         for (const mark of marks) {
-            paintMark(pixels, sampleWidth, mark, mode);
+            paintMark(pixels, SAMPLE_WIDTH, mark, mode);
             const error = measureWeightedError();
             assert.ok(error < previousError);
             previousError = error;
@@ -131,10 +136,10 @@ for (const mode of modes) {
         assert.ok(previousError < initialError);
     });
 
-    test(`Fitting with ${mode} marks recovers horizontal and vertical single-pixel sources.`, () => {
+    test(`recovers horizontal and vertical single-pixel sources with ${mode} marks`, () => {
         for (const [width, height] of [
-            [1, skinnySize],
-            [skinnySize, 1],
+            [1, SKINNY_SIDE],
+            [SKINNY_SIDE, 1],
         ]) {
             const image = createImage(width, height, (x, y) => [
                 (x + y) * 15,
@@ -147,7 +152,7 @@ for (const mode of modes) {
                 image,
                 width,
                 height,
-                minBudget,
+                SAMPLE_BUDGET,
                 mode
             );
             paintMark(pixels, width, background, "rect");
@@ -172,21 +177,27 @@ for (const mode of modes) {
     });
 }
 
-test("Fitting a uniform source emits only the full-image background.", () => {
-    const image = createImage(sampleWidth, sampleHeight, () => [
+test("emits only the full-image background for a uniform source", () => {
+    const image = createImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, () => [
         16, 32, 64, 255,
     ]);
     assert.deepEqual(
-        [...fit(image, sampleWidth, sampleHeight, maxBudget, "ellipse")],
-        [{ x: 0, y: 0, w: sampleWidth, h: sampleHeight, color: "#102040" }]
+        [...fit(image, SAMPLE_WIDTH, SAMPLE_HEIGHT, MAX_MARKS, "ellipse")],
+        [{ x: 0, y: 0, w: SAMPLE_WIDTH, h: SAMPLE_HEIGHT, color: "#102040" }]
     );
 });
 
-test("Fitting transparent pixels composites each source pixel on white.", () => {
+test("composites transparent source pixels on white", () => {
     const image = new Uint8ClampedArray([10, 20, 30, 0, 0, 0, 0, 128]);
     const width = 2;
     const height = 1;
-    const [background, ...marks] = fit(image, width, height, minBudget, "dot");
+    const [background, ...marks] = fit(
+        image,
+        width,
+        height,
+        SAMPLE_BUDGET,
+        "dot"
+    );
     const pixels = new Uint32Array(width);
     assert.deepEqual(background, {
         x: 0,
@@ -201,31 +212,31 @@ test("Fitting transparent pixels composites each source pixel on white.", () => 
 
     const singlePixel = new Uint8ClampedArray([34, 68, 102, 255]);
     assert.deepEqual(
-        [...fit(singlePixel, 1, 1, minBudget, "ellipse")],
+        [...fit(singlePixel, 1, 1, SAMPLE_BUDGET, "ellipse")],
         [{ x: 0, y: 0, w: 1, h: 1, color: "#224466" }]
     );
 });
 
-test("Fitting an isolated one-pixel difference emits a corrective pixel and stops.", () => {
-    const image = createImage(longestSide, longestSide, (x, y) =>
+test("emits a corrective pixel for an isolated difference and stops", () => {
+    const image = createImage(MAX_SIDE, MAX_SIDE, (x, y) =>
         x === 0 && y === 0 ? [129, 128, 128, 255] : [128, 128, 128, 255]
     );
     assert.deepEqual(
-        [...fit(image, longestSide, longestSide, minBudget, "ellipse")],
+        [...fit(image, MAX_SIDE, MAX_SIDE, SAMPLE_BUDGET, "ellipse")],
         [
-            { x: 0, y: 0, w: longestSide, h: longestSide, color: "#808080" },
+            { x: 0, y: 0, w: MAX_SIDE, h: MAX_SIDE, color: "#808080" },
             { x: 0, y: 0, w: 1, h: 1, color: "#818080" },
         ]
     );
 });
 
-test("Fitting a large detailed source produces up to the maximum supported budget.", () => {
-    const image = createImage(longestSide, sampleHeight, (x, y) => [
+test("uses the maximum shape budget for a large detailed source", () => {
+    const image = createImage(MAX_SIDE, SAMPLE_HEIGHT, (x, y) => [
         (x * 47 + y * 17) % 256,
         (x * 19 + y * 37) % 256,
         (x * 11 + y * 23) % 256,
         255,
     ]);
-    const marks = [...fit(image, longestSide, sampleHeight, maxBudget, "rect")];
-    assert.equal(marks.length, maxBudget);
+    const marks = [...fit(image, MAX_SIDE, SAMPLE_HEIGHT, MAX_MARKS, "rect")];
+    assert.equal(marks.length, MAX_MARKS);
 });

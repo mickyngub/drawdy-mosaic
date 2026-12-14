@@ -2,15 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { facets } from "../src/facets.ts";
 import type { Mark } from "../src/fit.ts";
+import { MAX_MARKS, MAX_SIDE } from "../src/placement.ts";
 
-const width = 43;
-const height = 29;
-const budget = 137;
-const maxBudget = 4_650;
-const maxSide = 384;
-const areaTolerance = 1e-8;
-const coverageOffsetX = 0.271;
-const coverageOffsetY = 0.619;
+const SAMPLE_WIDTH = 43;
+const SAMPLE_HEIGHT = 29;
+const SAMPLE_BUDGET = 137;
+const AREA_TOLERANCE_PX2 = 1e-8;
+const COVERAGE_OFFSET_X_PX = 0.271;
+const COVERAGE_OFFSET_Y_PX = 0.619;
 
 type Triangle = NonNullable<Mark["triangle"]>;
 
@@ -29,16 +28,18 @@ function createImage(
 }
 
 function sampleDetail(x: number, y: number): number[] {
-    return [
+    const rgba = [
         (x * 47 + y * 17) % 256,
         (x * 19 + y * 37) % 256,
         (x * 11 + y * 23) % 256,
         255,
     ];
+    return rgba;
 }
 
 function measureTriangleArea([ax, ay, bx, by, cx, cy]: Triangle): number {
-    return Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+    const area = Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+    return area;
 }
 
 function containsPoint(
@@ -52,9 +53,9 @@ function containsPoint(
     return (ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0);
 }
 
-test("Facets composites transparent pixels on white and uses those colors in the background and triangles.", () => {
+test("composites transparent pixels on white in the background and triangles", () => {
     const rgba = new Uint8ClampedArray([10, 20, 30, 0, 0, 0, 0, 128]);
-    const [background, ...tiles] = facets(rgba, 2, 1, maxBudget);
+    const [background, ...tiles] = facets(rgba, 2, 1, MAX_MARKS);
     assert.deepEqual(background, { x: 0, y: 0, w: 2, h: 1, color: "#bfbfbf" });
     assert.deepEqual(tiles.map(({ color }) => color).sort(), [
         "#7f7f7f",
@@ -62,27 +63,38 @@ test("Facets composites transparent pixels on white and uses those colors in the
     ]);
 });
 
-test("Facets emits only the background for a uniform image or a budget below three.", () => {
-    const flat = createImage(width, height, () => [16, 32, 64, 255]);
+test("emits only the background for a uniform image or a budget below three", () => {
+    const flat = createImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, () => [
+        16, 32, 64, 255,
+    ]);
     assert.deepEqual(
-        [...facets(flat, width, height, maxBudget)],
-        [{ x: 0, y: 0, w: width, h: height, color: "#102040" }]
+        [...facets(flat, SAMPLE_WIDTH, SAMPLE_HEIGHT, MAX_MARKS)],
+        [{ x: 0, y: 0, w: SAMPLE_WIDTH, h: SAMPLE_HEIGHT, color: "#102040" }]
     );
-    const detailed = createImage(width, height, sampleDetail);
-    const [background] = facets(detailed, width, height, budget);
+    const detailed = createImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, sampleDetail);
+    const [background] = facets(
+        detailed,
+        SAMPLE_WIDTH,
+        SAMPLE_HEIGHT,
+        SAMPLE_BUDGET
+    );
     for (const smallBudget of [1, 2]) {
         assert.deepEqual(
-            [...facets(detailed, width, height, smallBudget)],
+            [...facets(detailed, SAMPLE_WIDTH, SAMPLE_HEIGHT, smallBudget)],
             [background]
         );
     }
 });
 
-test("Facets emits deterministic triangles with exact bounding boxes in descending area order.", () => {
-    const image = createImage(width, height, sampleDetail);
-    const marks = [...facets(image, width, height, budget)];
-    assert.deepEqual(marks, [...facets(image.slice(), width, height, budget)]);
-    assert.equal(marks.length, budget);
+test("emits deterministic triangles with exact bounding boxes in descending area order", () => {
+    const image = createImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, sampleDetail);
+    const marks = [
+        ...facets(image, SAMPLE_WIDTH, SAMPLE_HEIGHT, SAMPLE_BUDGET),
+    ];
+    assert.deepEqual(marks, [
+        ...facets(image.slice(), SAMPLE_WIDTH, SAMPLE_HEIGHT, SAMPLE_BUDGET),
+    ]);
+    assert.equal(marks.length, SAMPLE_BUDGET);
     let area = 0;
     let previousArea = Infinity;
     const triangles: Triangle[] = [];
@@ -96,21 +108,23 @@ test("Facets emits deterministic triangles with exact bounding boxes in descendi
         assert.equal(w, Math.max(ax, bx, cx) - x);
         assert.equal(h, Math.max(ay, by, cy) - y);
         assert.ok(x >= 0 && y >= 0);
-        assert.ok(Math.max(ax, bx, cx) <= width);
-        assert.ok(Math.max(ay, by, cy) <= height);
+        assert.ok(Math.max(ax, bx, cx) <= SAMPLE_WIDTH);
+        assert.ok(Math.max(ay, by, cy) <= SAMPLE_HEIGHT);
         const tileArea = measureTriangleArea(triangle);
         assert.ok(tileArea > 0 && tileArea <= previousArea);
         area += tileArea;
         previousArea = tileArea;
     }
-    assert.ok(Math.abs(area - width * height) < areaTolerance);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
+    assert.ok(
+        Math.abs(area - SAMPLE_WIDTH * SAMPLE_HEIGHT) < AREA_TOLERANCE_PX2
+    );
+    for (let y = 0; y < SAMPLE_HEIGHT; y++) {
+        for (let x = 0; x < SAMPLE_WIDTH; x++) {
             const count = triangles.filter((triangle) =>
                 containsPoint(
                     triangle,
-                    x + coverageOffsetX,
-                    y + coverageOffsetY
+                    x + COVERAGE_OFFSET_X_PX,
+                    y + COVERAGE_OFFSET_Y_PX
                 )
             ).length;
             assert.equal(count, 1);
@@ -118,20 +132,22 @@ test("Facets emits deterministic triangles with exact bounding boxes in descendi
     }
 });
 
-test("Adding facets lowers source color error and allocates more triangles to detailed regions.", () => {
-    const boundary = Math.floor(width / 2);
+test("lowers source colour error as the budget increases and assigns more triangles to detailed regions", () => {
+    const boundary = Math.floor(SAMPLE_WIDTH / 2);
     const flatColor = [24, 48, 80, 255];
-    const image = createImage(width, height, (x, y) =>
+    const image = createImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, (x, y) =>
         x < boundary ? flatColor : sampleDetail(x, y)
     );
-    const coarseBudget = 3;
-    const coarse = [...facets(image, width, height, coarseBudget)];
-    const fine = [...facets(image, width, height, budget)];
+    const COARSE_BUDGET = 3;
+    const coarse = [
+        ...facets(image, SAMPLE_WIDTH, SAMPLE_HEIGHT, COARSE_BUDGET),
+    ];
+    const fine = [...facets(image, SAMPLE_WIDTH, SAMPLE_HEIGHT, SAMPLE_BUDGET)];
 
     function measureColorError([background, ...tiles]: Mark[]): number {
         let error = 0;
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
+        for (let y = 0; y < SAMPLE_HEIGHT; y++) {
+            for (let x = 0; x < SAMPLE_WIDTH; x++) {
                 const tile = tiles.find(
                     ({ triangle }) =>
                         triangle && containsPoint(triangle, x + 0.5, y + 0.5)
@@ -140,7 +156,7 @@ test("Adding facets lowers source color error and allocates more triangles to de
                     (tile ?? background).color.slice(1),
                     16
                 );
-                const offset = 4 * (y * width + x);
+                const offset = 4 * (y * SAMPLE_WIDTH + x);
                 error +=
                     (image[offset] - (rgb >> 16)) ** 2 +
                     (image[offset + 1] - ((rgb >> 8) & 255)) ** 2 +
@@ -155,29 +171,30 @@ test("Adding facets lowers source color error and allocates more triangles to de
         measureColorError(coarse) < measureColorError(coarse.slice(0, 1))
     );
     const detailedTiles = fine.slice(1).filter(({ triangle }) => {
-        const [ax, , bx, , cx] = triangle!;
+        assert.ok(triangle);
+        const [ax, , bx, , cx] = triangle;
         return (ax + bx + cx) / 3 >= boundary;
     });
     assert.ok(detailedTiles.length > (fine.length - 1) / 2);
 });
 
-test("Facets honors the largest budget and preserves area in one-pixel-wide images.", () => {
-    const detailed = createImage(maxSide, maxSide, sampleDetail);
+test("honours the largest budget and preserves area in one-pixel-wide images", () => {
+    const detailed = createImage(MAX_SIDE, MAX_SIDE, sampleDetail);
     assert.equal(
-        [...facets(detailed, maxSide, maxSide, maxBudget)].length,
-        maxBudget
+        [...facets(detailed, MAX_SIDE, MAX_SIDE, MAX_MARKS)].length,
+        MAX_MARKS
     );
     for (const [w, h] of [
-        [1, maxSide],
-        [maxSide, 1],
+        [1, MAX_SIDE],
+        [MAX_SIDE, 1],
     ]) {
         const skinny = createImage(w, h, sampleDetail);
-        const [, ...tiles] = facets(skinny, w, h, maxBudget);
-        assert.ok(tiles.length > 2 && tiles.length < maxBudget);
+        const [, ...tiles] = facets(skinny, w, h, MAX_MARKS);
+        assert.ok(tiles.length > 2 && tiles.length < MAX_MARKS);
         const area = tiles.reduce((sum, { triangle }) => {
             assert.ok(triangle);
             return sum + measureTriangleArea(triangle);
         }, 0);
-        assert.ok(Math.abs(area - w * h) < areaTolerance);
+        assert.ok(Math.abs(area - w * h) < AREA_TOLERANCE_PX2);
     }
 });

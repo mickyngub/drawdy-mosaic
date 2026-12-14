@@ -25,9 +25,9 @@ type Shape = Omit<Mark, "color">;
 type Color = [red: number, green: number, blue: number];
 type Candidate = { shape: Shape; color: Color; gain: number };
 
-const trials = 24;
-const mutations = 30;
-const tournamentSize = 12;
+const CANDIDATE_TRIALS = 24;
+const REFINEMENT_MUTATIONS = 30;
+const TOURNAMENT_SIZE = 12;
 
 function rgbCost(red: number, green: number, blue: number): number {
     return red * red + 1.5 * green * green + 0.6 * blue * blue;
@@ -37,14 +37,16 @@ function rowInset(shape: Shape, y: number, mode: Mode): number {
     if (mode === "rect") return 0;
 
     const offset = (2 * (y - shape.y) + 1) / shape.h - 1;
-    return Math.ceil(
+    const inset = Math.ceil(
         (shape.w / 2) * (1 - Math.sqrt(1 - offset * offset)) - 0.5
     );
+    return inset;
 }
 
 function toMark(shape: Shape, color: Color): Mark {
     const hex = color.map((channel) => channel.toString(16).padStart(2, "0"));
-    return { ...shape, color: "#" + hex.join("") };
+    const mark = { ...shape, color: "#" + hex.join("") };
+    return mark;
 }
 
 export function* fit(
@@ -102,14 +104,14 @@ export function* fit(
     let remaining = 0;
 
     function errorAt(pixel: number, color: Color): number {
-        return (
+        const error =
             weights[pixel] *
             rgbCost(
                 red[pixel] - color[0],
                 green[pixel] - color[1],
                 blue[pixel] - color[2]
-            )
-        );
+            );
+        return error;
     }
 
     for (let y = 0; y < height; y++) {
@@ -144,12 +146,13 @@ export function* fit(
         seed ^= seed << 13;
         seed ^= seed >>> 17;
         seed ^= seed << 5;
-        return (seed >>> 0) / 0x100000000;
+        const fraction = (seed >>> 0) / 0x100000000;
+        return fraction;
     }
 
     function samplePixel(): number {
         let best = Math.floor(random() * count);
-        for (let sample = 1; sample < tournamentSize; sample++) {
+        for (let sample = 1; sample < TOURNAMENT_SIZE; sample++) {
             const pixel = Math.floor(random() * count);
             if (errors[pixel] > errors[best]) best = pixel;
         }
@@ -173,7 +176,7 @@ export function* fit(
         );
         const shapeWidth = mode === "dot" ? Math.min(w, h) : w;
         const shapeHeight = mode === "dot" ? shapeWidth : h;
-        return {
+        const bounded = {
             x: Math.max(
                 0,
                 Math.min(
@@ -191,9 +194,10 @@ export function* fit(
             w: shapeWidth,
             h: shapeHeight,
         };
+        return bounded;
     }
 
-    function evaluate(shape: Shape): Candidate {
+    function estimateErrorReduction(shape: Shape): Candidate {
         let weight = 0;
         let sumRed = 0;
         let sumGreen = 0;
@@ -223,11 +227,14 @@ export function* fit(
             0.6 * color[2] * sumBlue;
         const newCost =
             sumSquares - 2 * meanDotSum + weight * rgbCost(...color);
-        return { shape, color, gain: oldCost - newCost };
+        const candidate = { shape, color, gain: oldCost - newCost };
+        return candidate;
     }
 
-    function directGain({ shape, color }: Candidate): number {
-        // Near ties can lose precision when subtracting sums of squared colors.
+    function measureErrorReductionPerPixel({
+        shape,
+        color,
+    }: Candidate): number {
         let gain = 0;
         for (let y = shape.y; y < shape.y + shape.h; y++) {
             const inset = rowInset(shape, y, mode);
@@ -240,7 +247,7 @@ export function* fit(
         return gain;
     }
 
-    function apply({ shape, color }: Candidate): void {
+    function updatePixelErrorsAndRowSums({ shape, color }: Candidate): void {
         for (let y = shape.y; y < shape.y + shape.h; y++) {
             const inset = rowInset(shape, y, mode);
             const left = shape.x + inset;
@@ -266,7 +273,7 @@ export function* fit(
         );
         const maxDiameter = Math.round(2 * maxRadius);
         let best: Candidate | undefined;
-        for (let trial = 0; trial < trials; trial++) {
+        for (let trial = 0; trial < CANDIDATE_TRIALS; trial++) {
             const pixel = samplePixel();
             const diameter = 1 + (2 * maxRadius - 1) * random() ** 2;
             const otherDiameter =
@@ -281,14 +288,18 @@ export function* fit(
                 swapAxes ? diameter : otherDiameter,
                 maxDiameter
             );
-            const candidate = evaluate(shape);
+            const candidate = estimateErrorReduction(shape);
             if (candidate.gain > (best?.gain ?? 0)) best = candidate;
         }
 
         if (best) {
-            for (let mutation = 0; mutation < mutations; mutation++) {
+            for (
+                let mutation = 0;
+                mutation < REFINEMENT_MUTATIONS;
+                mutation++
+            ) {
                 const { x, y, w, h } = best.shape;
-                const fraction = (1 - mutation / mutations) * 0.45;
+                const fraction = (1 - mutation / REFINEMENT_MUTATIONS) * 0.45;
                 const rangeX = Math.max(1, w * fraction);
                 const rangeY = Math.max(1, h * fraction);
                 const changeWidth = (2 * random() - 1) * rangeX;
@@ -301,12 +312,12 @@ export function* fit(
                     h + changeHeight,
                     maxDiameter
                 );
-                const candidate = evaluate(shape);
+                const candidate = estimateErrorReduction(shape);
                 if (candidate.gain > best.gain) best = candidate;
             }
         }
 
-        if (!best || directGain(best) <= 0) {
+        if (!best || measureErrorReductionPerPixel(best) <= 0) {
             let pixel = 0;
             for (let index = 1; index < count; index++) {
                 if (errors[index] > errors[pixel]) pixel = index;
@@ -323,7 +334,7 @@ export function* fit(
             };
         }
 
-        apply(best);
+        updatePixelErrorsAndRowSums(best);
         yield toMark(best.shape, best.color);
     }
 }

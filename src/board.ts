@@ -27,14 +27,16 @@ export function connectBoard(
     driverId: string,
     issueCommand: DriverCommandIssuer
 ) {
-    return <const T extends Command>(command: T) => {
+    function send<const T extends Command>(command: T): Promise<Reply<T>>;
+    function send(command: Command) {
         const request = {
             ...command,
             driverId,
             requestId: String(requestId++),
         };
-        return issueCommand(request) as Promise<Reply<T>>;
-    };
+        return issueCommand(request);
+    }
+    return send;
 }
 
 export type Send = ReturnType<typeof connectBoard>;
@@ -113,14 +115,18 @@ export async function findFreeRect(send: Send, preferred: Rect): Promise<Rect> {
     );
 }
 
-export async function revealMosaic(
+export async function clearSelectionAndRevealMosaicIfViewActive(
     send: Send,
     webviewDomId: string,
-    placed: Rect
+    placed: Rect,
+    isViewActive: () => boolean
 ): Promise<void> {
-    // Selecting every shape hides the mosaic behind thousands of selection outlines.
+    if (!isViewActive()) return;
     await send({ type: "command:scene:clear-selection" });
+    if (!isViewActive()) return;
+
     const area = await visibleArea(send, webviewDomId);
+    if (!isViewActive()) return;
     if (
         area &&
         placed.x >= area.x &&
@@ -131,7 +137,10 @@ export async function revealMosaic(
         return;
 
     const view = await send({ type: "command:camera:get-viewport-rect" });
+    if (!isViewActive()) return;
     const zoom = await zoomLevel(send);
+    if (!isViewActive()) return;
+
     const viewport = view.res.value?.rect;
     const covered =
         area && viewport

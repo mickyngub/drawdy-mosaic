@@ -28,7 +28,7 @@ const MESSAGE: PlaceMessage = {
     height: IMAGE_HEIGHT,
 };
 
-test("The placed mosaic matches the original proportions beside a cropped board image.", () => {
+test("positions the result beside a cropped board image using the original proportions", () => {
     assert.deepEqual(preferredRect(IMAGE_WIDTH, IMAGE_HEIGHT, SOURCE, null), {
         x: SOURCE.x + SOURCE.width + PLACE_GAP,
         y: SOURCE.y,
@@ -37,7 +37,7 @@ test("The placed mosaic matches the original proportions beside a cropped board 
     });
 });
 
-test("A portrait upload is centered in the visible area with its long side sized to 480 units.", () => {
+test("centres a portrait upload in view and sizes its long side to 480 units", () => {
     const LONG_SIDE = 480;
     const SHORT_SIDE = LONG_SIDE / 2;
     assert.deepEqual(preferredRect(IMAGE_HEIGHT, IMAGE_WIDTH, null, AREA), {
@@ -48,7 +48,7 @@ test("A portrait upload is centered in the visible area with its long side sized
     });
 });
 
-test("The free-space search skips an occupied spot and preserves the gap.", () => {
+test("skips occupied spots and preserves the gap when finding a free rectangle", () => {
     const preferred = preferredRect(IMAGE_WIDTH, IMAGE_HEIGHT, SOURCE, null);
     const candidates = candidateRects(preferred);
     assert.deepEqual(firstFreeRect(candidates, []), preferred);
@@ -59,7 +59,7 @@ test("The free-space search skips an occupied spot and preserves the gap.", () =
     assert.equal(firstFreeRect(candidates, candidates), undefined);
 });
 
-test("Shapes share a group and use the mode after the rectangular background.", () => {
+test("groups shapes and uses the chosen mark type after the rectangular background", () => {
     const rect = preferredRect(IMAGE_WIDTH, IMAGE_HEIGHT, SOURCE, null);
     for (const [mode, componentType] of [
         ["ellipse", "circle"],
@@ -99,7 +99,7 @@ test("Shapes share a group and use the mode after the rectangular background.", 
     }
 });
 
-test("Placement accepts valid marks through the dimension and count limits.", () => {
+test("accepts placements at the dimension and count limits", () => {
     assert.equal(isValidPlacement(MESSAGE), true);
     assert.equal(
         isValidPlacement({
@@ -122,7 +122,7 @@ test("Placement accepts valid marks through the dimension and count limits.", ()
     );
 });
 
-test("Placement rejects unsupported modes, invalid sources, and out-of-range dimensions and counts.", () => {
+test("rejects unsupported modes, invalid sources, and out-of-range dimensions and counts", () => {
     for (const patch of [
         { mode: "triangle" },
         { sourceId: 42 },
@@ -140,7 +140,11 @@ test("Placement rejects unsupported modes, invalid sources, and out-of-range dim
     }
 });
 
-test("Placement rejects malformed colors and marks outside the finite image bounds.", () => {
+test("rejects malformed colours and marks outside the finite image bounds", () => {
+    for (const mark of [null, "mark", [], 42, {}]) {
+        assert.equal(isValidPlacement({ ...MESSAGE, marks: [mark] }), false);
+    }
+
     for (const patch of [
         { x: -1 },
         { y: NaN },
@@ -165,7 +169,7 @@ test("Placement rejects malformed colors and marks outside the finite image boun
     }
 });
 
-test("Blocks overlap at interior seams and preserve the image boundary.", () => {
+test("overlaps blocks at interior seams and preserves the image boundary", () => {
     const [a, b] = markElements(
         [0, 50].map((x) => ({ x, y: 0, w: 50, h: 100, color: "#112233" })),
         "blocks",
@@ -184,7 +188,7 @@ test("Blocks overlap at interior seams and preserve the image boundary.", () => 
     assert.ok(a.x + a.width > b.x);
 });
 
-test("Facets keeps a single group of filled paths with scaled vertices and rejects invalid geometry.", () => {
+test("groups filled facets with scaled vertices and rejects invalid geometry", () => {
     const triangle: [number, number, number, number, number, number] = [
         0, 0, 200, 0, 0, 100,
     ];
@@ -196,8 +200,10 @@ test("Facets keeps a single group of filled paths with scaled vertices and rejec
         undefined,
         [0, 0, 0, 0, 0, 1],
         [1, 0, 2, 4, 1, NaN],
+        [1, 0, 2, 4, 1, "4"],
         [1, 0, 5, 100, 201, 2],
         [1, 2],
+        new Array(6),
     ]) {
         assert.ok(
             !isValidPlacement({

@@ -7,6 +7,9 @@ export type PlaceMessage = Extract<WebviewToDriver, { type: "place" }>;
 type Shape = Extract<DrawdyElementSchema, { type: "shape" }> & {
     componentType: "rect" | "circle";
 };
+type Line = Extract<DrawdyElementSchema, { type: "line" }>;
+type Point = [number, number];
+type MarkBounds = Pick<Mark, "x" | "y" | "w" | "h">;
 
 export const MAX_MARKS = 4650;
 export const MAX_SIDE = 384;
@@ -15,20 +18,48 @@ const UPLOAD_SIDE = 480;
 const SEARCH_COLUMNS = 4;
 const SEARCH_TRIES = 24;
 
-function isValidMark(
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCoordinateWithinSide(value: unknown, side: number): value is number {
+    return (
+        typeof value === "number" &&
+        Number.isFinite(value) &&
+        value >= 0 &&
+        value <= side
+    );
+}
+
+function isNondegenerateTriangleWithinImage(
     value: unknown,
     width: number,
     height: number
-): value is Mark {
-    if (!value || typeof value !== "object") return false;
-    const { x, y, w, h, color } = value as Partial<Mark>;
+): value is NonNullable<Mark["triangle"]> {
+    if (!Array.isArray(value) || value.length !== 6) return false;
+    const [ax, ay, bx, by, cx, cy]: unknown[] = value;
     return (
-        typeof x === "number" &&
-        Number.isFinite(x) &&
-        x >= 0 &&
-        typeof y === "number" &&
-        Number.isFinite(y) &&
-        y >= 0 &&
+        isCoordinateWithinSide(ax, width) &&
+        isCoordinateWithinSide(ay, height) &&
+        isCoordinateWithinSide(bx, width) &&
+        isCoordinateWithinSide(by, height) &&
+        isCoordinateWithinSide(cx, width) &&
+        isCoordinateWithinSide(cy, height) &&
+        (bx - ax) * (cy - ay) !== (by - ay) * (cx - ax)
+    );
+}
+
+function isValidMark(
+    value: unknown,
+    width: number,
+    height: number,
+    requiresTriangle: boolean
+): value is Mark {
+    if (!isRecord(value)) return false;
+    const { x, y, w, h, color, triangle } = value;
+    return (
+        isCoordinateWithinSide(x, width) &&
+        isCoordinateWithinSide(y, height) &&
         typeof w === "number" &&
         Number.isFinite(w) &&
         w > 0 &&
@@ -39,7 +70,10 @@ function isValidMark(
         y + h <= height &&
         typeof color === "string" &&
         color.length === 7 &&
-        /^#[\da-f]{6}$/i.test(color)
+        /^#[\da-f]{6}$/i.test(color) &&
+        (requiresTriangle
+            ? isNondegenerateTriangleWithinImage(triangle, width, height)
+            : triangle === undefined)
     );
 }
 
@@ -53,13 +87,11 @@ function isValidSide(value: unknown): value is number {
 }
 
 export function isValidPlacement(value: unknown): value is PlaceMessage {
-    if (!value || typeof value !== "object") return false;
-    const { type, marks, mode, width, height, sourceId } =
-        value as Partial<PlaceMessage>;
+    if (!isRecord(value)) return false;
+    const { type, marks, mode, width, height, sourceId } = value;
     if (
         type !== "place" ||
-        !mode ||
-        !MODES.includes(mode) ||
+        !MODES.some((supportedMode) => supportedMode === mode) ||
         !isValidSide(width) ||
         !isValidSide(height) ||
         (sourceId !== undefined &&
@@ -70,26 +102,10 @@ export function isValidPlacement(value: unknown): value is PlaceMessage {
     )
         return false;
 
-    for (const [index, mark] of marks.entries()) {
-        if (!isValidMark(mark, width, height)) return false;
-        const t = mark.triangle;
-        if (mode !== "facets" || index === 0) {
-            if (t !== undefined) return false;
-            continue;
-        }
-        if (
-            !Array.isArray(t) ||
-            t.length !== 6 ||
-            !Array.from(t).every(
-                (v, i) =>
-                    Number.isFinite(v) &&
-                    v >= 0 &&
-                    v <= (i % 2 ? height : width)
-            )
-        )
+    for (let index = 0; index < marks.length; index++) {
+        const requiresTriangle = mode === "facets" && index > 0;
+        if (!isValidMark(marks[index], width, height, requiresTriangle))
             return false;
-        const [ax, ay, bx, by, cx, cy] = t;
-        if ((bx - ax) * (cy - ay) === (by - ay) * (cx - ax)) return false;
     }
     return true;
 }
@@ -104,27 +120,29 @@ export function preferredRect(
     area: Rect | null
 ): Rect {
     if (source) {
-        return {
+        const besideSource = {
             x: right(source) + PLACE_GAP,
             y: source.y,
             width: source.height * (width / height),
             height: source.height,
         };
+        return besideSource;
     }
 
     const scale = UPLOAD_SIDE / Math.max(width, height);
     const targetWidth = width * scale;
     const targetHeight = height * scale;
-    return {
+    const centered = {
         x: area ? area.x + (area.width - targetWidth) / 2 : 0,
         y: area ? area.y + (area.height - targetHeight) / 2 : 0,
         width: targetWidth,
         height: targetHeight,
     };
+    return centered;
 }
 
 export function candidateRects(preferred: Rect): Rect[] {
-    return Array.from({ length: SEARCH_TRIES }, (_, index) => ({
+    const candidates = Array.from({ length: SEARCH_TRIES }, (_, index) => ({
         ...preferred,
         x:
             preferred.x +
@@ -133,6 +151,7 @@ export function candidateRects(preferred: Rect): Rect[] {
             preferred.y +
             Math.floor(index / SEARCH_COLUMNS) * (preferred.height + PLACE_GAP),
     }));
+    return candidates;
 }
 
 function overlaps(a: Rect, b: Rect): boolean {
@@ -148,9 +167,32 @@ export function firstFreeRect(
     candidates: Rect[],
     occupied: Rect[]
 ): Rect | undefined {
-    return candidates.find((candidate) =>
+    const free = candidates.find((candidate) =>
         occupied.every((rect) => !overlaps(candidate, rect))
     );
+    return free;
+}
+
+function coincidentBendsForSharpVertex(vertex: Point): Point[] {
+    const bends = [vertex, vertex, vertex];
+    return bends;
+}
+
+function overlapInteriorEdgesToHideRoundedCorners(
+    { x, y, w, h }: MarkBounds,
+    imageWidth: number,
+    imageHeight: number
+): MarkBounds {
+    const bleed = Math.min(1, w / 7, h / 7);
+    const left = Math.min(x, bleed);
+    const top = Math.min(y, bleed);
+    const expanded = {
+        x: x - left,
+        y: y - top,
+        w: w + (left + Math.min(imageWidth - x - w, bleed)),
+        h: h + (top + Math.max(0, Math.min(imageHeight - y - h, bleed))),
+    };
+    return expanded;
 }
 
 export function markElements(
@@ -159,44 +201,42 @@ export function markElements(
     imageWidth: number,
     rect: Rect,
     generateId: () => string
-): (Shape | Extract<DrawdyElementSchema, { type: "line" }>)[] {
+): (Shape | Line)[] {
     const scale = rect.width / imageWidth;
     const groupId = generateId();
-    const point = (x: number, y: number): [number, number] => [
+    const point = (x: number, y: number): Point => [
         rect.x + x * scale,
         rect.y + y * scale,
     ];
-    return marks.map(({ x, y, w, h, color, triangle }, index) => {
+    const elements = marks.map<Shape | Line>((mark, index) => {
+        const { color, triangle } = mark;
         if (triangle) {
             const [ax, ay, bx, by, cx, cy] = triangle;
             const vertex = point(bx, by);
-            // Three coincident bends keep each Catmull-Rom segment on one triangle edge. Drawdy closes the fill.
-            return {
+            const filledTriangle = {
                 type: "line",
                 drawdyElementId: generateId(),
                 groupId,
                 from: point(ax, ay),
-                bend: [vertex, vertex, vertex],
+                bend: coincidentBendsForSharpVertex(vertex),
                 to: point(cx, cy),
                 color: "transparent",
                 fillColor: color,
                 fillStyle: "solid",
                 strokeWidth: 0,
                 roughness: 0,
-            };
+            } satisfies Line;
+            return filledTriangle;
         }
-        // Some Drawdy renderers round even zero-radius rectangles. Bleed only across interior edges.
-        if (mode === "blocks") {
-            const bleed = Math.min(1, w / 7, h / 7);
-            const left = Math.min(x, bleed);
-            const top = Math.min(y, bleed);
-            w += left + Math.min(imageWidth - x - w, bleed);
-            h +=
-                top + Math.max(0, Math.min(rect.height / scale - y - h, bleed));
-            x -= left;
-            y -= top;
-        }
-        return {
+        const { x, y, w, h } =
+            mode === "blocks"
+                ? overlapInteriorEdgesToHideRoundedCorners(
+                      mark,
+                      imageWidth,
+                      rect.height / scale
+                  )
+                : mark;
+        const shape = {
             type: "shape",
             componentType:
                 index === 0 || mode === "rect" || mode === "blocks"
@@ -215,6 +255,8 @@ export function markElements(
             strokeWidth: 0,
             cornerRadius: 0,
             roughness: 0,
-        };
+        } satisfies Shape;
+        return shape;
     });
+    return elements;
 }

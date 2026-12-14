@@ -1,5 +1,10 @@
-import { applyTheme } from "./theme";
-import { modeButtons, paintMark, renderThumbnails } from "./picker";
+import { applyTheme, isRecord, parsePanelStyling } from "./theme";
+import {
+    modeButtons,
+    paintMark,
+    renderThumbnails,
+    requireElement,
+} from "./picker";
 import { fit, MODES, type Mark, type Mode } from "../src/fit";
 import type { DriverToWebview, WebviewToDriver } from "../src/messages";
 
@@ -23,11 +28,15 @@ type Mosaic = {
     marks: Mark[];
 };
 
-type BoardRequest = { type: "selection"; revision: number } | { type: "place" };
+type BoardRequest = { type: "selection" | "place"; revision: number };
+type PanelMessage =
+    | Exclude<DriverToWebview, { type: "theme" }>
+    | { type: "theme"; styling: Parameters<typeof applyTheme>[0] };
+type ImageReadOutcome = "adopted" | "superseded";
 type Notice = { text: string; tone?: "error" | "success" };
 
-const WORKING_SIDE = 384;
-const THUMBNAIL_SIDE = 96;
+const WORKING_SIDE_PX = 384;
+const THUMBNAIL_SIDE_PX = 96;
 const PREVIEW_SCALE = 3;
 const FRAME_BUDGET_MS = 8;
 const REFINEMENT_LEVELS = 20;
@@ -39,27 +48,25 @@ const REPLAY_DURATION_MS = 10000;
 const api = typeof acquireDrawdyApi === "function" ? acquireDrawdyApi() : null;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const number = new Intl.NumberFormat();
-const stage = document.querySelector<HTMLElement>("#stage")!;
-const empty = document.querySelector<HTMLElement>("#empty-state")!;
-const preview = document.querySelector<HTMLElement>("#preview")!;
-const actions = document.querySelector<HTMLElement>("#preview-actions")!;
-const mosaicCanvas = document.querySelector<HTMLCanvasElement>("#mosaic")!;
-const originalCanvas = document.querySelector<HTMLCanvasElement>("#original")!;
-const uploadInput = document.querySelector<HTMLInputElement>("#upload-input")!;
-const uploadButtons =
-    document.querySelectorAll<HTMLButtonElement>("[data-upload]");
-const selectionButtons =
-    document.querySelectorAll<HTMLButtonElement>("[data-selection]");
-const budgetInput = document.querySelector<HTMLInputElement>("#budget")!;
-const budgetValue = document.querySelector<HTMLElement>("#budget-value")!;
-const shapeReadout = document.querySelector<HTMLElement>("#shape-readout")!;
-const shapeCount = document.querySelector<HTMLElement>("#shape-count")!;
-const progress = document.querySelector<HTMLProgressElement>("#progress")!;
-const compare = document.querySelector<HTMLButtonElement>("#compare")!;
-const replay = document.querySelector<HTMLButtonElement>("#replay")!;
-const stop = document.querySelector<HTMLButtonElement>("#stop")!;
-const place = document.querySelector<HTMLButtonElement>("#place")!;
-const status = document.querySelector<HTMLElement>("#status")!;
+const stage = requireElement("#stage", HTMLElement);
+const empty = requireElement("#empty-state", HTMLElement);
+const preview = requireElement("#preview", HTMLElement);
+const actions = requireElement("#preview-actions", HTMLElement);
+const mosaicCanvas = requireElement("#mosaic", HTMLCanvasElement);
+const originalCanvas = requireElement("#original", HTMLCanvasElement);
+const uploadInput = requireElement("#upload-input", HTMLInputElement);
+const uploadButtons = findButtons("button[data-upload]");
+const selectionButtons = findButtons("button[data-selection]");
+const budgetInput = requireElement("#budget", HTMLInputElement);
+const budgetValue = requireElement("#budget-value", HTMLElement);
+const shapeReadout = requireElement("#shape-readout", HTMLElement);
+const shapeCount = requireElement("#shape-count", HTMLElement);
+const progress = requireElement("#progress", HTMLProgressElement);
+const compare = requireElement("#compare", HTMLButtonElement);
+const replay = requireElement("#replay", HTMLButtonElement);
+const stop = requireElement("#stop", HTMLButtonElement);
+const place = requireElement("#place", HTMLButtonElement);
+const status = requireElement("#status", HTMLElement);
 
 let source: Source | null = null;
 let mosaic: Mosaic | null = null;
@@ -71,6 +78,13 @@ let loading = false;
 let showOriginal = false;
 let frameId = 0;
 let detailTimer = 0;
+
+function findButtons(selector: string): HTMLButtonElement[] {
+    const buttons = Array.from(document.querySelectorAll(selector)).filter(
+        (element) => element instanceof HTMLButtonElement
+    );
+    return buttons;
+}
 
 function formatShapes(count: number): string {
     return `${number.format(count)} ${count === 1 ? "shape" : "shapes"}`;
@@ -255,7 +269,7 @@ function readRaster(
     image: CanvasImageSource,
     originalWidth: number,
     originalHeight: number,
-    longestSide = WORKING_SIDE
+    longestSide = WORKING_SIDE_PX
 ): Source {
     const scale = longestSide / Math.max(originalWidth, originalHeight);
     const width = Math.max(1, Math.round(originalWidth * scale));
@@ -301,44 +315,44 @@ function adoptRaster(
         originalCanvas,
         highWidth,
         highHeight,
-        THUMBNAIL_SIDE
+        THUMBNAIL_SIDE_PX
     );
     renderThumbnails(thumbnail.rgba, thumbnail.width, thumbnail.height);
 }
 
-async function readImage(
+async function decodeAndAdoptImageIfCurrent(
     blob: Blob,
     revision: number,
     sourceId?: string
-): Promise<void> {
+): Promise<ImageReadOutcome> {
     let bitmap: ImageBitmap;
     try {
         bitmap = await createImageBitmap(blob);
     } catch {
-        if (revision !== sourceRevision) return;
+        if (revision !== sourceRevision) return "superseded";
 
         const url = URL.createObjectURL(blob);
         try {
             const image = new Image();
             image.src = url;
             await image.decode();
-            if (revision === sourceRevision) {
-                adoptRaster(
-                    image,
-                    image.naturalWidth,
-                    image.naturalHeight,
-                    sourceId
-                );
-            }
+            if (revision !== sourceRevision) return "superseded";
+            adoptRaster(
+                image,
+                image.naturalWidth,
+                image.naturalHeight,
+                sourceId
+            );
+            return "adopted";
         } finally {
             URL.revokeObjectURL(url);
         }
-        return;
     }
 
     try {
-        if (revision === sourceRevision)
-            adoptRaster(bitmap, bitmap.width, bitmap.height, sourceId);
+        if (revision !== sourceRevision) return "superseded";
+        adoptRaster(bitmap, bitmap.width, bitmap.height, sourceId);
+        return "adopted";
     } finally {
         bitmap.close();
     }
@@ -351,22 +365,22 @@ async function useImage(blob: Blob, sourceId?: string): Promise<void> {
     notice = null;
     render();
 
-    try {
-        await readImage(blob, revision, sourceId);
-    } catch {
-        if (revision !== sourceRevision) return;
-
+    const outcome = await decodeAndAdoptImageIfCurrent(
+        blob,
+        revision,
+        sourceId
+    ).catch((): "unreadable" => "unreadable");
+    if (revision !== sourceRevision || outcome === "superseded") return;
+    loading = false;
+    if (outcome === "unreadable") {
         notice = {
             text: "That image could not be read. Try another image.",
             tone: "error",
         };
-        loading = false;
         render();
         return;
     }
 
-    if (revision !== sourceRevision) return;
-    loading = false;
     rebuild();
 }
 
@@ -395,7 +409,7 @@ function placeMosaic(): void {
     if (place.disabled || !source || !mosaic) return;
     const { width, height, sourceId } = source;
     const { mode, marks } = mosaic;
-    boardRequest = { type: "place" };
+    boardRequest = { type: "place", revision: sourceRevision };
     notice = null;
     render();
     request({
@@ -408,10 +422,52 @@ function placeMosaic(): void {
     });
 }
 
-function handleDriverMessage(message: DriverToWebview): void {
+function parseDriverMessage(value: unknown): PanelMessage | null {
+    if (!isRecord(value)) return null;
+    switch (value.type) {
+        case "theme": {
+            const styling = parsePanelStyling(value.styling);
+            return styling ? { type: "theme", styling } : null;
+        }
+        case "source": {
+            const { blob, sourceId } = value;
+            if (
+                !(blob instanceof Blob) ||
+                typeof sourceId !== "string" ||
+                !sourceId
+            )
+                return null;
+            return { type: "source", blob, sourceId };
+        }
+        case "placed": {
+            const { count } = value;
+            if (
+                typeof count !== "number" ||
+                !Number.isSafeInteger(count) ||
+                count < 1
+            )
+                return null;
+            return { type: "placed", count };
+        }
+        case "error":
+            return typeof value.message === "string"
+                ? { type: "error", message: value.message }
+                : null;
+        case "reset":
+            return { type: "reset" };
+        default:
+            return null;
+    }
+}
+
+function handleDriverMessage(message: PanelMessage): void {
     switch (message.type) {
         case "theme":
             applyTheme(message.styling);
+            return;
+        case "reset":
+            boardRequest = null;
+            render();
             return;
         case "source": {
             const selection =
@@ -420,31 +476,28 @@ function handleDriverMessage(message: DriverToWebview): void {
             const current = selection
                 ? selection.revision === sourceRevision
                 : sourceRevision === 0;
-            if (current && message.blob instanceof Blob) {
+            if (current) {
                 void useImage(message.blob, message.sourceId);
             } else {
-                if (current)
-                    notice = {
-                        text: "The selected image could not be read.",
-                        tone: "error",
-                    };
                 render();
             }
             return;
         }
-        case "placed":
+        case "placed": {
             if (boardRequest?.type !== "place") return;
+            const current = boardRequest.revision === sourceRevision;
             boardRequest = null;
-            notice = {
-                text: `Placed ${formatShapes(message.count)} on the board.`,
-                tone: "success",
-            };
+            if (current)
+                notice = {
+                    text: `Placed ${formatShapes(message.count)} on the board.`,
+                    tone: "success",
+                };
             render();
             return;
+        }
         case "error": {
             const relevant =
-                boardRequest?.type !== "selection" ||
-                boardRequest.revision === sourceRevision;
+                !boardRequest || boardRequest.revision === sourceRevision;
             boardRequest = null;
             if (relevant) notice = { text: message.message, tone: "error" };
             render();
@@ -546,8 +599,8 @@ document.addEventListener("keydown", (event) => {
 budgetInput.value = budgetInput.max;
 budgetValue.textContent = number.format(budgetInput.valueAsNumber);
 render();
-api?.onMessage((message) => {
-    if (message && typeof message === "object")
-        handleDriverMessage(message as DriverToWebview);
+api?.onMessage((value) => {
+    const message = parseDriverMessage(value);
+    if (message) handleDriverMessage(message);
 });
 request({ type: "ready" });

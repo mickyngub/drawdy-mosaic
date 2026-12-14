@@ -38,7 +38,12 @@ export function* blocks(
         }
     }
 
-    function measure(x: number, y: number, w: number, h: number): Block {
+    function measureBlockColorAndError(
+        x: number,
+        y: number,
+        w: number,
+        h: number
+    ): Block {
         const area = w * h;
         const topLeft = y * stride + x * 4;
         const topRight = topLeft + w * 4;
@@ -62,13 +67,20 @@ export function* blocks(
                     .padStart(2, "0")
             )
             .join("");
-        return { x, y, w, h, area, error, color: `#${color}` };
+        const block = { x, y, w, h, area, error, color: `#${color}` };
+        return block;
     }
 
     const pending: Block[] = [];
     const complete: Block[] = [];
 
-    function add(block: Block): void {
+    function measureBlockAndQueueUnlessUniform(
+        x: number,
+        y: number,
+        w: number,
+        h: number
+    ): void {
+        const block = measureBlockColorAndError(x, y, w, h);
         if (block.error === 0) {
             complete.push(block);
             return;
@@ -85,9 +97,9 @@ export function* blocks(
         pending[index] = block;
     }
 
-    function removeHighestError(): void {
-        const last = pending.pop()!;
-        if (pending.length === 0) return;
+    function removeHighestErrorBlock(): void {
+        const last = pending.pop();
+        if (last === undefined || pending.length === 0) return;
 
         let index = 0;
         let child = 1;
@@ -107,7 +119,7 @@ export function* blocks(
         pending[index] = last;
     }
 
-    add(measure(0, 0, width, height));
+    measureBlockAndQueueUnlessUniform(0, 0, width, height);
     while (pending.length > 0) {
         const { x, y, w, h } = pending[0];
         const left = Math.max(1, Math.floor(w / 2));
@@ -117,11 +129,12 @@ export function* blocks(
         const extra = right && bottom ? 3 : 1;
         if (complete.length + pending.length + extra > budget) break;
 
-        removeHighestError();
-        add(measure(x, y, left, top));
-        if (right) add(measure(x + left, y, right, top));
-        if (bottom) add(measure(x, y + top, left, bottom));
-        if (right && bottom) add(measure(x + left, y + top, right, bottom));
+        removeHighestErrorBlock();
+        measureBlockAndQueueUnlessUniform(x, y, left, top);
+        if (right) measureBlockAndQueueUnlessUniform(x + left, y, right, top);
+        if (bottom) measureBlockAndQueueUnlessUniform(x, y + top, left, bottom);
+        if (right && bottom)
+            measureBlockAndQueueUnlessUniform(x + left, y + top, right, bottom);
     }
 
     const leaves = complete.concat(pending);

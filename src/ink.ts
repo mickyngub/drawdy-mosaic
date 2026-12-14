@@ -27,7 +27,8 @@ export function* ink(
         seed ^= seed << 13;
         seed ^= seed >>> 17;
         seed ^= seed << 5;
-        return (seed >>> 0) / 0x100000000;
+        const fraction = (seed >>> 0) / 0x100000000;
+        return fraction;
     }
 
     for (let row = 0; row < rows; row++) {
